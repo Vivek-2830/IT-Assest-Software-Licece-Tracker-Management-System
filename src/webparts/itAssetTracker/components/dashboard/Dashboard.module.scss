@@ -1,23 +1,82 @@
-.dashboard { padding: 20px 4px 4px; }
+.dashboard { padding: 22px 4px 4px; color: #344054; }
+
 .sectionHeading {
-  display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px;
-  h2 { margin: 0 0 4px; font-size: 20px; color: #172b4d; }
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+  h2 { margin: 0 0 5px; color: #172b4d; font-size: 21px; font-weight: 700; }
   p { margin: 0; color: #778397; font-size: 13px; }
 }
-.refreshButton { border: 1px solid #cbd5e1; background: #fff; color: #344054; border-radius: 5px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
-.refreshButton:hover { background: #f2f6fb; }
-.loading { padding: 55px 0; }
-.metricGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.metricCard { background: #fff; border: 1px solid #e7ebf0; border-radius: 8px; padding: 18px; box-shadow: 0 2px 6px rgba(25,42,70,.04); }
+
+.refreshButton {
+  padding: 8px 14px;
+  color: #344054;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background .15s ease, border-color .15s ease;
+  &:hover { background: #f2f7fc; border-color: #8bb6dc; }
+  &:focus { outline: 2px solid #80b9e8; outline-offset: 2px; }
+}
+
+.loading { display: flex; justify-content: center; padding: 55px 0; }
+
+.metricGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+
+.metricCard {
+  min-width: 0;
+  padding: 19px;
+  background: #fff;
+  border: 1px solid #e6ebf2;
+  border-radius: 9px;
+  box-shadow: 0 3px 10px rgba(25, 42, 70, .04);
+  transition: transform .15s ease, box-shadow .15s ease;
+  &:hover { transform: translateY(-2px); box-shadow: 0 7px 18px rgba(25, 42, 70, .08); }
+}
+
 .metricTop { display: flex; align-items: center; gap: 10px; }
-.metricIcon { font-size: 19px; }
-.metricLabel { font-size: 13px; color: #697586; }
-.metricValue { font-size: 30px; line-height: 38px; font-weight: 700; color: #172b4d; margin-top: 13px; }
-.bottomGrid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; margin-top: 16px; }
-.panel { background: #fff; border: 1px solid #e7ebf0; border-radius: 8px; padding: 18px; }
-.panel h3 { margin: 0 0 15px; font-size: 15px; color: #253858; }
-.panel p { color: #778397; font-size: 13px; margin: 5px 0 0; }
-.statusRow { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #f0f2f5; color: #667085; font-size: 13px; }
-.statusRow strong { color: #253858; }
-.attentionNumber { font-size: 38px; color: #d45a43; font-weight: 700; }
-@media (max-width: 700px) { .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bottomGrid { grid-template-columns: 1fr; } }
+.metricIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: #0878c9;
+  background: #eaf4fc;
+  border-radius: 9px;
+  font-size: 19px;
+}
+.metricLabel { color: #697586; font-size: 13px; font-weight: 600; }
+.metricValue { margin-top: 13px; color: #172b4d; font-size: 31px; line-height: 38px; font-weight: 750; }
+
+.bottomGrid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 15px; margin-top: 16px; }
+.panel { padding: 19px; background: #fff; border: 1px solid #e6ebf2; border-radius: 9px; }
+.panel h3 { margin: 0 0 15px; color: #253858; font-size: 15px; font-weight: 700; }
+.panel p { margin: 5px 0 0; color: #778397; font-size: 13px; }
+.statusRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  color: #667085;
+  border-bottom: 1px solid #f0f2f5;
+  font-size: 13px;
+  &:last-child { border-bottom: 0; }
+  strong { color: #253858; font-weight: 700; }
+}
+.attentionNumber { color: #d45a43; font-size: 38px; line-height: 1.2; font-weight: 750; }
+
+@media (max-width: 900px) {
+  .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bottomGrid { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .dashboard { padding: 16px 0 0; }
+  .sectionHeading { align-items: flex-start; flex-direction: column; }
+  .metricGrid { grid-template-columns: 1fr; }
+  .metricCard { padding: 15px; }
+}
