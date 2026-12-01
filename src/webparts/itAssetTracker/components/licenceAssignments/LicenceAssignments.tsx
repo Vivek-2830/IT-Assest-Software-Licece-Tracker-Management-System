@@ -1,104 +1,169 @@
 import * as React from 'react';
-import { DetailsList, DetailsListLayoutMode, IColumn, SelectionMode, PrimaryButton, DefaultButton, SearchBox,
-  TextField, Dropdown, IDropdownOption, Toggle, Dialog, DialogType, DialogFooter, MessageBar, MessageBarType, Spinner, SpinnerSize } from '@fluentui/react';
+import {
+  DetailsList, DetailsListLayoutMode, IColumn, SelectionMode, PrimaryButton, DefaultButton, SearchBox,
+  TextField, Dropdown, IDropdownOption, Dialog, DialogType, DialogFooter, MessageBar, MessageBarType,
+  Spinner, SpinnerSize, NormalPeoplePicker, IPersonaProps
+} from '@fluentui/react';
+import { sp } from '@pnp/sp';
 import { LicenceAssignmentService } from '../../services/LicenceAssignmentService';
+import { ILicenceLookupOption } from '../../models/ILicenceAssignment';
 import styles from './LicenceAssignments.module.scss';
 
-interface IField { name: string; label: string; type: string; required?: boolean; choices?: string[]; }
-const fields: IField[] = [
-  { name: 'Title', label: 'Allocation Title', type: 'text', required: false },
-  { name: 'LicenceID', label: 'Licence ID', type: 'number', required: true },
-  { name: 'TargetPersonEmail', label: 'Target Person Email', type: 'text', required: false },
-  { name: 'TargetAssetID', label: 'Target Asset ID', type: 'number', required: false },
-  { name: 'AssignedDate', label: 'Assigned Date', type: 'date', required: true },
-  { name: 'ReclaimedDate', label: 'Reclaimed Date', type: 'date', required: false },
-  { name: 'AllocationStatus', label: 'Allocation Status', type: 'choice', required: false, choices: ['Open', 'Reclaimed'] },
-  { name: 'Notes', label: 'Notes', type: 'multiline', required: false }
-];
-const emptyValues = (): any => { const v: any = {}; fields.forEach((f: IField) => { v[f.name] = f.type === 'boolean' ? false : ''; }); return v; };
-const dateValue = (value: any): string => { if (!value) return ''; const d = new Date(value); return isNaN(d.getTime()) ? '' : d.toISOString().substring(0,10); };
+interface IFormValues {
+  Title: string; LicenceID: number | ''; TargetPersonEmail: string; TargetAssetID: string; LicenceCodeSnapshot: string;
+  AssignedDate: string; ReclaimedDate: string; AllocationStatus: string; Notes: string;
+}
+const emptyValues = (): IFormValues => ({ Title: '', LicenceID: '', TargetPersonEmail: '', TargetAssetID: '', LicenceCodeSnapshot: '', AssignedDate: '', ReclaimedDate: '', AllocationStatus: 'Open', Notes: '' });
+const dateValue = (value: any): string => { if (!value) { return ''; } const d = new Date(value); return isNaN(d.getTime()) ? '' : d.toISOString().substring(0, 10); };
 
 export const LicenceAssignments: React.FC = () => {
   const [items, setItems] = React.useState<any[]>([]);
+  const [licences, setLicences] = React.useState<ILicenceLookupOption[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
   const [saving, setSaving] = React.useState<boolean>(false);
   const [error, setError] = React.useState<string>('');
   const [search, setSearch] = React.useState<string>('');
   const [dialogOpen, setDialogOpen] = React.useState<boolean>(false);
   const [editingId, setEditingId] = React.useState<number | undefined>(undefined);
-  const [values, setValues] = React.useState<any>(emptyValues());
+  const [values, setValues] = React.useState<IFormValues>(emptyValues());
+  const [targetPerson, setTargetPerson] = React.useState<IPersonaProps[]>([]);
 
   const loadItems = async (): Promise<void> => {
     setLoading(true); setError('');
-    try { setItems(await LicenceAssignmentService.getAll()); }
-    catch (e) { setError(e && e.message ? e.message : 'Unable to load Licence Assignments. Check the SharePoint list and permissions.'); }
+    try {
+      const result = await Promise.all([LicenceAssignmentService.getAll(), LicenceAssignmentService.getLicenceOptions()]);
+      setItems(result[0]); setLicences(result[1]);
+    } catch (e) { setError(e && e.message ? e.message : 'Unable to load Licence Assignments or Software Licences.'); }
     finally { setLoading(false); }
   };
   React.useEffect(() => { loadItems(); }, []);
-  const openNew = (): void => { setEditingId(undefined); setValues(emptyValues()); setError(''); setDialogOpen(true); };
-  const openEdit = (item: any): void => {
-    const next: any = emptyValues();
-    fields.forEach((f: IField) => {
-      let val: any = item[f.name];
-      if (f.type === 'date') val = dateValue(val);
-      else if (f.type === 'boolean') val = !!val;
-      else if (val === null || val === undefined) val = '';
-      next[f.name] = val;
-    });
-    // Person columns are edited by email fields, not raw SharePoint lookup IDs.
-    if (item.AssignedTo) next.AssignedToEmail = item.AssignedTo.EMail || '';
-    if (item.AssignedBy) next.AssignedByEmail = item.AssignedBy.EMail || '';
-    if (item.ReceivedBy) next.ReceivedByEmail = item.ReceivedBy.EMail || '';
-    if (item.TargetPerson) next.TargetPersonEmail = item.TargetPerson.EMail || '';
-    if (item.RequestedBy) next.RequestedByEmail = item.RequestedBy.EMail || '';
-    if (item.ApprovedBy) next.ApprovedByEmail = item.ApprovedBy.EMail || '';
-    if (item.ProvisionedBy) next.ProvisionedByEmail = item.ProvisionedBy.EMail || '';
-    setEditingId(item.Id); setValues(next); setError(''); setDialogOpen(true);
+
+  const resolvePeopleSuggestions = async (filterText: string): Promise<IPersonaProps[]> => {
+    const searchText: string = (filterText || '').trim().replace(/'/g, "''");
+    if (searchText.length < 2) { return []; }
+    const users: any[] = await sp.web.siteUsers
+      .filter("substringof('" + searchText + "',Title) or substringof('" + searchText + "',Email)")
+      .top(50).get();
+    return users.map((user: any) => ({
+      text: user.Title,
+      secondaryText: user.Email || user.EMail || '',
+      id: String(user.Id)
+    }));
   };
+
+  const openNew = (): void => {
+    setEditingId(undefined); setValues(emptyValues()); setTargetPerson([]); setError(''); setDialogOpen(true);
+  };
+  const openEdit = (item: any): void => {
+    setValues({
+      Title: item.Title || '',
+      LicenceID: item.LicenceIDId || item.LicenceID || '',
+      TargetPersonEmail: item.TargetPerson ? (item.TargetPerson.EMail || item.TargetPerson.Email || '') : '',
+      TargetAssetID: item.TargetAssetID === null || item.TargetAssetID === undefined ? '' : String(item.TargetAssetID),
+      LicenceCodeSnapshot: item.LicenceCodeSnapshot || '',
+      AssignedDate: dateValue(item.AssignedDate),
+      ReclaimedDate: dateValue(item.ReclaimedDate),
+      AllocationStatus: item.AllocationStatus || 'Open',
+      Notes: item.Notes || ''
+    });
+    setTargetPerson(item.TargetPerson ? [{
+      text: item.TargetPerson.Title || item.TargetPerson.EMail,
+      secondaryText: item.TargetPerson.EMail || item.TargetPerson.Email || '',
+      id: item.TargetPerson.Id ? String(item.TargetPerson.Id) : undefined
+    }] : []);
+    setEditingId(item.Id); setError(''); setDialogOpen(true);
+  };
+
   const save = async (): Promise<void> => {
-    for (let i=0; i<fields.length; i++) { const f: IField = fields[i];
-      if (f.required && (values[f.name] === undefined || values[f.name] === null || String(values[f.name]).trim() === '')) { setError(f.label + ' is required.'); return; }
-    }
+    if (!values.LicenceID) { setError('Licence ID is required. Select a licence from the dropdown.'); return; }
+    if (!values.AssignedDate) { setError('Assigned Date is required.'); return; }
+    if (targetPerson.length > 0) {
+      values.TargetPersonEmail = String(targetPerson[0].secondaryText || '');
+    } else { values.TargetPersonEmail = ''; }
     setSaving(true); setError('');
     try {
-      if (editingId) await LicenceAssignmentService.update(editingId, values); else await LicenceAssignmentService.create(values);
+      if (editingId) { await LicenceAssignmentService.update(editingId, values); }
+      else { await LicenceAssignmentService.create(values); }
       setDialogOpen(false); await loadItems();
-    } catch (e) { setError(e && e.message ? e.message : 'Unable to save Licence Assignments.'); }
+    } catch (e) { setError(e && e.message ? e.message : 'Unable to save Licence Assignment.'); }
     finally { setSaving(false); }
   };
-  const renderField = (f: IField): JSX.Element => {
-    const value: any = values[f.name];
-    if (f.type === 'choice') { const options: IDropdownOption[] = (f.choices || []).map((c: string) => ({ key: c, text: c }));
-      return <Dropdown label={f.label} required={!!f.required} selectedKey={value || undefined} options={options}
-        onChange={(ev, option) => setValues({...values, [f.name]: option ? option.key : ''})} />; }
-    if (f.type === 'boolean') return <Toggle label={f.label} checked={!!value} onText="Yes" offText="No"
-      onChange={(ev, checked) => setValues({...values, [f.name]: !!checked})} />;
-    return <TextField label={f.label} required={!!f.required} multiline={f.type === 'multiline'} rows={f.type === 'multiline' ? 3 : undefined}
-      type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'} value={value === undefined || value === null ? '' : String(value)}
-      onChange={(ev, next) => setValues({...values, [f.name]: next || ''})} />;
-  };
+
+  const licenceOptions: IDropdownOption[] = licences.map((licence: ILicenceLookupOption) => ({
+    key: licence.Id,
+    text: 'ID: ' + licence.Id + ' - ' + licence.Title + ' (' + licence.LicenceStatus + ')'
+  }));
+  const filtered: any[] = items.filter((item: any) => {
+    if (!search) { return true; }
+    const personName: string = item.TargetPerson ? (item.TargetPerson.Title || item.TargetPerson.EMail || '') : '';
+    return [item.Title, item.LicenceIDId || item.LicenceID, item.TargetAssetID, item.LicenceCodeSnapshot, personName, item.AllocationStatus, item.Notes]
+      .some((v: any) => String(v === null || v === undefined ? '' : v).toLowerCase().indexOf(search.toLowerCase()) >= 0);
+  });
   const columns: IColumn[] = [
     { key: 'id', name: 'ID', fieldName: 'Id', minWidth: 45, maxWidth: 55 },
-    ...fields.filter((f: IField) => f.type !== 'multiline').slice(0, 5).map((f: IField) => ({ key: f.name, name: f.label, fieldName: f.name, minWidth: 110, maxWidth: 220, isResizable: true })),
-    ...(false ? [] : [{ key: 'actions', name: 'Actions', minWidth: 85, maxWidth: 95, onRender: (item: any) => <DefaultButton text="Edit" onClick={() => openEdit(item)} /> }])
+    { key: 'licence', name: 'Licence ID', minWidth: 100, maxWidth: 130, onRender: (item: any) => item.LicenceIDId || item.LicenceID || '' },
+    { key: 'person', name: 'Target Person', minWidth: 150, maxWidth: 220, onRender: (item: any) => item.TargetPerson ? (item.TargetPerson.Title || item.TargetPerson.EMail) : '' },
+    { key: 'asset', name: 'Target Asset ID', fieldName: 'TargetAssetID', minWidth: 110, maxWidth: 150 },
+    { key: 'licenceCode', name: 'Licence Code Snapshot', fieldName: 'LicenceCodeSnapshot', minWidth: 160, maxWidth: 210 },
+    { key: 'assigned', name: 'Assigned Date', minWidth: 100, maxWidth: 130, onRender: (item: any) => dateValue(item.AssignedDate) },
+    { key: 'reclaimed', name: 'Reclaimed Date', minWidth: 100, maxWidth: 130, onRender: (item: any) => dateValue(item.ReclaimedDate) },
+    { key: 'status', name: 'Status', fieldName: 'AllocationStatus', minWidth: 90, maxWidth: 120 },
+    { key: 'actions', name: 'Actions', minWidth: 80, maxWidth: 90, onRender: (item: any) => <DefaultButton text="Edit" onClick={() => openEdit(item)} /> }
   ];
-  const filtered: any[] = items.filter((item: any) => !search || fields.some((f: IField) => String(item[f.name] === undefined || item[f.name] === null ? '' : item[f.name]).toLowerCase().indexOf(search.toLowerCase()) >= 0));
+
   return <div className={styles.screen}>
     <div className={styles.header}><div><h2>Licence Assignments</h2><p>Allocate and reclaim named-user, device and concurrent licence seats.</p><span>SharePoint list · {items.length} records</span></div>
-      {!false && <PrimaryButton text="Add New" iconProps={{iconName:'Add'}} onClick={openNew} />}
+      <PrimaryButton text="Add New" iconProps={{ iconName: 'Add' }} onClick={openNew} />
     </div>
-    {error && <MessageBar messageBarType={MessageBarType.error} onDismiss={() => setError('')}>{error}</MessageBar>}
-    <SearchBox className={styles.search} placeholder="Search Licence Assignments..." value={search} onChange={(ev,v) => setSearch(v || '')} />
+    {error && !dialogOpen && <MessageBar messageBarType={MessageBarType.error} onDismiss={() => setError('')}>{error}</MessageBar>}
+    <SearchBox className={styles.search} placeholder="Search Licence Assignments..." value={search} onChange={(ev, v) => setSearch(v || '')} />
     {loading ? <Spinner size={SpinnerSize.large} label="Loading records..." /> : <DetailsList items={filtered} columns={columns}
       setKey="LicenceAssignments" layoutMode={DetailsListLayoutMode.justified} selectionMode={SelectionMode.none} />}
-    {!false && <Dialog hidden={!dialogOpen} onDismiss={() => !saving && setDialogOpen(false)}
-      dialogContentProps={{type: DialogType.largeHeader, title: (editingId ? 'Edit ' : 'Add ') + 'Licence Assignments'}}
-      modalProps={{isBlocking:saving, styles:{main:{width:'min(1050px, calc(100vw - 48px))', maxWidth:1050}}}}>
-      <div className={styles.formGrid}>{fields.map((f: IField) => <div key={f.name} className={f.type === 'multiline' ? styles.fullWidth : ''}>{renderField(f)}</div>)}</div>
+    <Dialog hidden={!dialogOpen} onDismiss={() => !saving && setDialogOpen(false)}
+      dialogContentProps={{ type: DialogType.largeHeader, title: (editingId ? 'Edit ' : 'Add ') + 'Licence Assignment' }}
+      modalProps={{ isBlocking: saving, styles: { main: { width: 'min(1050px, calc(100vw - 48px))', maxWidth: 1050 } } }}>
+      <div className={styles.formGrid}>
+        <div><TextField label="Allocation Title" value={values.Title} onChange={(ev, v) => setValues({ ...values, Title: v || '' })} /></div>
+        <div><Dropdown label="Licence ID" placeholder="Select Software_Licences item ID" required options={licenceOptions}
+          selectedKey={values.LicenceID ? Number(values.LicenceID) : undefined}
+          onChange={(ev, option) => {
+            const selectedLicence: ILicenceLookupOption | undefined = option
+              ? licences.filter((licence: ILicenceLookupOption) => licence.Id === Number(option.key))[0]
+              : undefined;
+            setValues({ ...values, LicenceID: option ? Number(option.key) : '', LicenceCodeSnapshot: selectedLicence ? selectedLicence.LicenceCode : '' });
+          }} /></div>
+        <div><label className={styles.fieldLabel}>Target Person</label>
+          <NormalPeoplePicker
+            selectedItems={targetPerson}
+            onResolveSuggestions={resolvePeopleSuggestions}
+            onChange={(people) => {
+              const selected: IPersonaProps[] = people || [];
+              setTargetPerson(selected);
+              setValues({ ...values, TargetPersonEmail: selected.length ? String(selected[0].secondaryText || '') : '' });
+            }}
+            itemLimit={1} resolveDelay={400} pickerSuggestionsProps={{ suggestionsHeaderText: 'Suggested people', noResultsFoundText: 'No people found' }}
+            inputProps={{ placeholder: 'Search by employee name or email' }} />
+        </div>
+        <div><TextField label="Licence Code Snapshot" value={values.LicenceCodeSnapshot}
+          readOnly disabled description="Automatically populated from the selected software licence." /></div>
+        <div><TextField label="Target Asset ID" type="number" value={values.TargetAssetID}
+          onChange={(ev, v) => setValues({ ...values, TargetAssetID: v || '' })} /></div>
+        <div><TextField label="Assigned Date" type="date" required value={values.AssignedDate}
+          onChange={(ev, v) => setValues({ ...values, AssignedDate: v || '' })} /></div>
+        <div><TextField label="Reclaimed Date" type="date" value={values.ReclaimedDate}
+          onChange={(ev, v) => setValues({ ...values, ReclaimedDate: v || '', AllocationStatus: v ? 'Reclaimed' : values.AllocationStatus })} /></div>
+        <div><Dropdown label="Allocation Status" selectedKey={values.AllocationStatus} options={[
+          { key: 'Open', text: 'Open' }, { key: 'Reclaimed', text: 'Reclaimed' }
+        ]} onChange={(ev, option) => setValues({ ...values, AllocationStatus: option ? String(option.key) : 'Open' })} /></div>
+        <div className={styles.fullWidth}><TextField label="Notes" multiline rows={3} value={values.Notes}
+          onChange={(ev, v) => setValues({ ...values, Notes: v || '' })} /></div>
+      </div>
       {error && <MessageBar messageBarType={MessageBarType.error}>{error}</MessageBar>}
-      <DialogFooter><PrimaryButton text={saving ? 'Saving...' : 'Save'} onClick={save} disabled={saving} />
-        <DefaultButton text="Cancel" onClick={() => setDialogOpen(false)} disabled={saving} /></DialogFooter>
-    </Dialog>}
+      <DialogFooter>
+        <PrimaryButton text={saving ? 'Saving...' : 'Save'} onClick={save} disabled={saving} />
+        <DefaultButton text="Cancel" onClick={() => setDialogOpen(false)} disabled={saving} />
+      </DialogFooter>
+    </Dialog>
   </div>;
 };
 

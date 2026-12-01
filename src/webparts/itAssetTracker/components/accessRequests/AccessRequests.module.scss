@@ -12,3 +12,14 @@
 .formGrid :global(.ms-BasePicker) { width:100%; }
 .fullWidth { grid-column:1 / -1; }
 @media(max-width:640px) { .screen { padding:14px; } .header { align-items:flex-start; flex-direction:column; } .formGrid { grid-template-columns:1fr; } .fullWidth { grid-column:auto; } }
+
+.peopleField {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.peopleLabel {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
