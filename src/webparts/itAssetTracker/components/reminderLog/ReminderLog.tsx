@@ -6,7 +6,7 @@ import styles from './ReminderLog.module.scss';
 
 interface IField { name: string; label: string; type: string; required?: boolean; choices?: string[]; }
 const fields: IField[] = [
-  { name: 'Title', label: 'Reminder Unique Key', type: 'text', required: true },
+  { name: 'Title', label: 'Title', type: 'text', required: true },
   { name: 'EntityType', label: 'Entity Type', type: 'choice', required: true, choices: ['Licence', 'Warranty'] },
   { name: 'EntityID', label: 'Entity ID', type: 'number', required: true },
   { name: 'ExpiryDate', label: 'Expiry Date', type: 'date', required: true },
