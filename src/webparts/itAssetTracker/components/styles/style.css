@@ -1,59 +1,103 @@
-/* IT Asset Tracker - shared Fluent UI popup and form styling.
-   Imported once by ItAssetTracker.tsx so Fluent UI Dialog layers are styled globally. */
-.itam-global { color: #344054; font-family: "Segoe UI", Arial, sans-serif; }
-.itam-global .itam-card { background: #fff; border: 1px solid #e6ebf2; border-radius: 9px; box-shadow: 0 3px 10px rgba(25, 42, 70, .04); }
-.itam-global .itam-muted { color: #68768a; }
-.itam-global .itam-primary { color: #fff; background: #0878c9; border: 1px solid #0878c9; border-radius: 5px; }
-.itam-global .itam-primary:hover { background: #0565aa; }
+/* IT Asset Tracker - design tokens + shared Fluent UI popup/form styling.
+   Imported once by ItAssetTracker.tsx. Tokens live on :root so Fluent dialogs
+   (rendered in a Layer outside the web part) can use them too. */
+:root {
+  --itam-bg: #f4f6fa;
+  --itam-surface: #ffffff;
+  --itam-ink: #0f1b2d;
+  --itam-text: #334155;
+  --itam-muted: #64748b;
+  --itam-faint: #94a3b8;
+  --itam-line: #e4e8ef;
+  --itam-line-strong: #d3dae5;
+  --itam-accent: #1f5fd6;
+  --itam-accent-hover: #1a4fb4;
+  --itam-accent-soft: #eaf1ff;
+  --itam-radius: 12px;
+  --itam-shadow: 0 1px 2px rgba(15, 27, 45, .04), 0 2px 8px rgba(15, 27, 45, .04);
+  --itam-shadow-lg: 0 24px 64px rgba(15, 27, 45, .26);
+  --itam-font: "Segoe UI Variable", "Segoe UI", -apple-system, Roboto, Arial, sans-serif;
+}
 
 /* Overlay and popup surface */
-.ms-Layer .ms-Overlay { background: rgba(16, 24, 40, .58); backdrop-filter: blur(2px); }
+.ms-Layer .ms-Overlay { background: rgba(15, 27, 45, .5); backdrop-filter: blur(3px); }
 .ms-Layer .ms-Dialog { width: 100%; }
 .ms-Layer .ms-Dialog-main {
-  width: min(1050px, calc(100vw - 48px)); max-width: 1050px;
-  box-sizing: border-box;
-  max-height: calc(100vh - 48px); overflow: hidden;
-  border: 1px solid rgba(226, 232, 240, .95); border-radius: 14px;
-  background: #fff; box-shadow: 0 24px 70px rgba(16, 24, 40, .28);
+  /* width: min(900px, calc(100vw - 48px)); max-width: 900px; */
+  box-sizing: border-box; 
+  /* max-height: calc(100vh - 48px);  */
+  /* overflow: hidden; */
+  border: 1px solid var(--itam-line); border-radius: 16px;
+  background: var(--itam-surface); box-shadow: var(--itam-shadow-lg);
+  font-family: var(--itam-font);
 }
-.ms-Layer .ms-Dialog-inner { display: flex; flex-direction: column; max-height: calc(100vh - 48px); padding: 0; }
-.ms-Layer .ms-Dialog-header { flex: 0 0 auto; padding: 24px 28px 19px; border-bottom: 1px solid #edf0f5; background: linear-gradient(135deg, #f7fbff 0%, #fff 76%); }
-.ms-Layer .ms-Dialog-title { margin: 0; color: #172b4d; font-size: 21px; line-height: 1.35; font-weight: 700; letter-spacing: -.2px; }
-.ms-Layer .ms-Dialog-subText { margin-top: 6px; color: #718096; font-size: 13px; line-height: 1.5; }
-.ms-Layer .ms-Dialog-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 20px 28px 8px; }
-.ms-Layer .ms-Dialog-inner .ms-Dialog-actions { flex: 0 0 auto; margin: 0; padding: 15px 28px 22px; border-top: 1px solid #edf0f5; background: #fff; }
-.ms-Layer .ms-Dialog-inner .ms-Dialog-actions .ms-Dialog-actionsRight { margin: 0; }
+
+.ms-Dialog-content {
+    padding: none !important;
+}
+
+.ms-Dialog-inner {
+  padding: 9px 24px 24px !important;
+}
+
+/* .ms-Layer .ms-Dialog-inner { display: flex; flex-direction: column; max-height: calc(100vh - 48px); padding: 0; } */
+.ms-Layer .ms-Dialog-header { flex: 0 0 auto; padding: 22px 28px 16px; border-bottom: 1px solid var(--itam-line); background: var(--itam-surface); }
+.ms-Layer .ms-Dialog-title { margin: 0; padding: 0; color: var(--itam-ink); font-size: 20px; line-height: 1.3; font-weight: 650; letter-spacing: -.01em; }
+.ms-Layer .ms-Dialog-subText { margin-top: 4px; color: var(--itam-muted); font-size: 13px; line-height: 1.5; }
+/* .ms-Layer .ms-Dialog-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 22px 28px 8px; } */
+/* .ms-Layer .ms-Dialog-inner .ms-Dialog-actions { flex: 0 0 auto; margin: 0; padding: 14px 28px; border-top: 1px solid var(--itam-line); background: #f8fafc; } */
+.ms-Layer .ms-Dialog-inner .ms-Dialog-actions .ms-Dialog-actionsRight { margin: 0; display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 8px; }
+.ms-Layer .ms-Dialog-inner .ms-Dialog-action { margin: 0; }
+.ms-Layer .ms-Dialog-button--close { margin: 14px 16px 0 0; color: var(--itam-muted); }
+
+.ms-Dialog-lgHeader { border: none !important; }
 
 /* Inputs */
-.ms-Layer .ms-Dialog-content .ms-TextField, .ms-Layer .ms-Dialog-content .ms-Dropdown, .ms-Layer .ms-Dialog-content .ms-Toggle { width: 100%; min-width: 0; }
-.ms-Layer .ms-Dialog-content .ms-TextField-fieldGroup, .ms-Layer .ms-Dialog-content .ms-Dropdown-title { min-height: 38px; border: 1px solid #d5dce7; border-radius: 7px; background: #fff; }
-.ms-Layer .ms-Dialog-content .ms-TextField-fieldGroup:hover, .ms-Layer .ms-Dialog-content .ms-Dropdown-title:hover { border-color: #8bbce5; }
-.ms-Layer .ms-Dialog-content .ms-TextField-fieldGroup:focus-within, .ms-Layer .ms-Dialog-content .ms-Dropdown-title:focus { border-color: #0878c9; }
-.ms-Layer .ms-Dialog-content .ms-TextField-field { color: #253858; font-size: 13px; }
-.ms-Layer .ms-Dialog-content .ms-Label { margin-bottom: 5px; color: #475467; font-size: 12px; font-weight: 600; }
-.ms-Layer .ms-Dialog-content .ms-TextField-description { color: #8a94a4; font-size: 11px; }
+.ms-Layer .ms-Dialog-content .ms-TextField,
+.ms-Layer .ms-Dialog-content .ms-Dropdown,
+.ms-Layer .ms-Dialog-content .ms-Toggle { width: 100%; min-width: 0; }
+.ms-Layer .ms-Dialog-content .ms-TextField-fieldGroup,
+.ms-Layer .ms-Dialog-content .ms-Dropdown-title { min-height: 38px; border: 1px solid var(--itam-line-strong); border-radius: 8px; background: #fff; }
+.ms-Layer .ms-Dialog-content .ms-TextField-fieldGroup:hover,
+.ms-Layer .ms-Dialog-content .ms-Dropdown-title:hover { border-color: #9db8e6; }
+.ms-Layer .ms-Dialog-content .ms-TextField-fieldGroup:focus-within { border-color: var(--itam-accent); box-shadow: 0 0 0 3px rgba(31, 95, 214, .14); }
+.ms-Layer .ms-Dialog-content .ms-TextField-fieldGroup::after { display: none; }
+.ms-Layer .ms-Dialog-content .ms-TextField-field { color: var(--itam-ink); font-size: 13px; }
+.ms-Layer .ms-Dialog-content .ms-Label,
+.ms-Layer .ms-Dialog-content .formField > label { display: block; margin-bottom: 6px; padding: 0; color: var(--itam-text); font-size: 12px; font-weight: 600; }
+.ms-Layer .ms-Dialog-content .ms-TextField-description { color: var(--itam-faint); font-size: 11px; }
 .ms-Layer .ms-Dialog-content .ms-TextField-errorMessage { margin-top: 4px; font-size: 11px; }
-.ms-Layer .ms-Dialog-content textarea.ms-TextField-field { min-height: 78px; padding-top: 9px; resize: vertical; }
+.ms-Layer .ms-Dialog-content textarea.ms-TextField-field { min-height: 80px; padding-top: 9px; resize: vertical; }
 
-/* People Picker */
+/* People picker */
 .ms-Layer .ms-Dialog-content .ms-BasePicker { width: 100%; min-height: 38px; }
-.ms-Layer .ms-Dialog-content .ms-BasePicker-text { min-height: 38px; padding: 3px 6px; border: 1px solid #d5dce7; border-radius: 7px; }
-.ms-Layer .ms-Dialog-content .ms-BasePicker-text:focus-within { border-color: #0878c9; }
-.ms-Layer .ms-Dialog-content .ms-BasePicker-input { min-height: 30px; color: #253858; font-size: 13px; }
-.ms-Layer .ms-Suggestions { border: 1px solid #e3e9f1; border-radius: 8px; box-shadow: 0 10px 28px rgba(16, 24, 40, .14); }
+.ms-Layer .ms-Dialog-content .ms-BasePicker-text { min-height: 38px; padding: 3px 6px; border: 1px solid var(--itam-line-strong); border-radius: 8px; }
+.ms-Layer .ms-Dialog-content .ms-BasePicker-text:focus-within { border-color: var(--itam-accent); box-shadow: 0 0 0 3px rgba(31, 95, 214, .14); }
+.ms-Layer .ms-Dialog-content .ms-BasePicker-text::after { display: none; }
+.ms-Layer .ms-Dialog-content .ms-BasePicker-input { min-height: 30px; color: var(--itam-ink); font-size: 13px; }
+.ms-Layer .ms-Suggestions { border: 1px solid var(--itam-line); border-radius: 10px; box-shadow: 0 12px 32px rgba(15, 27, 45, .16); }
 
-/* Popup action buttons */
-.ms-Layer .ms-Dialog .ms-Button { min-height: 36px; border-radius: 7px; font-size: 12px; font-weight: 600; }
-.ms-Layer .ms-Dialog .ms-Button--primary { border-color: #0878c9; background: #0878c9; }
-.ms-Layer .ms-Dialog .ms-Button--primary:hover { border-color: #0565aa; background: #0565aa; }
-.ms-Layer .ms-Dialog .ms-Button:not(.ms-Button--primary) { border-color: #d5dce7; background: #fff; color: #475467; }
-.ms-Layer .ms-Dialog .ms-Button:not(.ms-Button--primary):hover { border-color: #aebdce; background: #f7f9fc; }
+/* Popup buttons */
+.ms-Layer .ms-Dialog .ms-Button { min-height: 36px; padding: 0 18px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+.ms-Layer .ms-Dialog .ms-Button--primary { border-color: var(--itam-accent); background: var(--itam-accent); }
+.ms-Layer .ms-Dialog .ms-Button--primary:hover { border-color: var(--itam-accent-hover); background: var(--itam-accent-hover); }
+.ms-Layer .ms-Dialog .ms-Button--default { border-color: var(--itam-line-strong); background: #fff; color: var(--itam-text); }
+.ms-Layer .ms-Dialog .ms-Button--default:hover { border-color: #b4c0d2; background: #f1f5f9; }
 
 @media (max-width: 640px) {
-  .ms-Layer .ms-Dialog-main { width: calc(100vw - 20px); max-width: calc(100vw - 20px); max-height: calc(100vh - 20px); border-radius: 11px; }
+  .ms-Layer .ms-Dialog-main { width: calc(100vw - 20px); max-width: calc(100vw - 20px); max-height: calc(100vh - 20px); border-radius: 12px; }
   .ms-Layer .ms-Dialog-inner { max-height: calc(100vh - 20px); }
-  .ms-Layer .ms-Dialog-header { padding: 18px 18px 14px; }
+  .ms-Layer .ms-Dialog-header { padding: 16px 18px 12px; }
   .ms-Layer .ms-Dialog-title { font-size: 18px; }
   .ms-Layer .ms-Dialog-content { padding: 16px 18px 6px; }
-  .ms-Layer .ms-Dialog-inner .ms-Dialog-actions { padding: 12px 18px 16px; }
+  .ms-Layer .ms-Dialog-inner .ms-Dialog-actions { padding: 12px 18px; }
+}
+
+
+#spCommandBar {
+  display: none !important;
+}
+
+#showOverlayText {
+  display: none !important;
 }

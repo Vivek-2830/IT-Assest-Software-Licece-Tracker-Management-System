@@ -9,6 +9,7 @@ import { IPersonaProps } from '@fluentui/react/lib/Persona';
 import { sp } from '@pnp/sp';
 import { AccessRequestService } from '../../services/AccessRequestService';
 import styles from './AccessRequests.module.scss';
+import { StatusBadge, PersonCell } from '../shared/Shared';
 
 interface IField {
   name: string;
@@ -194,11 +195,11 @@ export const AccessRequests: React.FC = () => {
     { key: 'id', name: 'ID', fieldName: 'Id', minWidth: 45, maxWidth: 55 },
     { key: 'email', name: 'User Email', fieldName: 'UserEmail', minWidth: 160, isResizable: true },
     { key: 'role', name: 'Requested Role', fieldName: 'RequestedRole', minWidth: 100 },
-    { key: 'status', name: 'Access Status', fieldName: 'AccessStatus', minWidth: 100 },
-    { key: 'requestedBy', name: 'Requested By', minWidth: 140, onRender: (item: any) => item.RequestedBy ? item.RequestedBy.Title : '' },
-    { key: 'approvedBy', name: 'Approved By', minWidth: 140, onRender: (item: any) => item.ApprovedBy ? item.ApprovedBy.Title : '' },
+    { key: 'status', name: 'Access Status', minWidth: 110, onRender: (item: any) => <StatusBadge value={item.AccessStatus} /> },
+    { key: 'requestedBy', name: 'Requested By', minWidth: 150, onRender: (item: any) => <PersonCell name={item.RequestedBy ? item.RequestedBy.Title : ''} /> },
+    { key: 'approvedBy', name: 'Approved By', minWidth: 150, onRender: (item: any) => <PersonCell name={item.ApprovedBy ? item.ApprovedBy.Title : ''} /> },
     { key: 'approvedOn', name: 'Approved On', minWidth: 110, onRender: (item: any) => displayDate(item.ApprovedOn) },
-    { key: 'provisionedBy', name: 'Provisioned By', minWidth: 140, onRender: (item: any) => item.ProvisionedBy ? item.ProvisionedBy.Title : '' },
+    { key: 'provisionedBy', name: 'Provisioned By', minWidth: 150, onRender: (item: any) => <PersonCell name={item.ProvisionedBy ? item.ProvisionedBy.Title : ''} /> },
     { key: 'provisionedOn', name: 'Provisioned On', minWidth: 110, onRender: (item: any) => displayDate(item.ProvisionedOn) },
     { key: 'actions', name: 'Actions', minWidth: 80, maxWidth: 90, onRender: (item: any) => <DefaultButton text="Edit" onClick={() => openEdit(item)} /> }
   ];
@@ -238,11 +239,15 @@ export const AccessRequests: React.FC = () => {
           selectionMode={SelectionMode.none}
         />
       )}
+      {!loading && filtered.length === 0 && <div className={styles.empty}>No records found. Add a new record or adjust your search.</div>}
       <Dialog
         hidden={!dialogOpen}
         onDismiss={() => { if (!saving) { setDialogOpen(false); } }}
         dialogContentProps={{ type: DialogType.largeHeader, title: (editingId !== undefined ? 'Edit ' : 'Add ') + 'Access Request' }}
-        modalProps={{ isBlocking: saving, styles: { main: { width: 'min(1050px, calc(100vw - 48px))', maxWidth: 1050 } } }}
+        modalProps={{ isBlocking: saving, 
+          // styles: { main: { width: 'min(1050px, calc(100vw - 48px))', maxWidth: 1050 } } 
+        }}
+        minWidth={800}
       >
         <div className={styles.formGrid}>
           {fields.map((field: IField) => (

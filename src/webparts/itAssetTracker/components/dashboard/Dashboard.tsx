@@ -29,19 +29,31 @@ export const Dashboard: React.FC = () => {
   React.useEffect(() => { load(); }, [load]);
 
   const cards: any[] = [
-    { title: 'Total Assets', value: metrics.totalAssets, icon: 'Devices', color: '#2563eb' },
-    { title: 'Available', value: metrics.availableAssets, icon: 'CheckMark', color: '#16834a' },
-    { title: 'Assigned', value: metrics.assignedAssets, icon: 'Contact', color: '#7c3aed' },
-    { title: 'In Repair', value: metrics.repairAssets, icon: 'Repair', color: '#d97706' },
-    { title: 'Active Licences', value: metrics.activeLicences === null ? '—' : metrics.activeLicences, icon: 'Key', color: '#0891b2' },
-    { title: 'Warranty Due (30 days)', value: metrics.warrantiesDue, icon: 'Calendar', color: '#dc5b42' }
+    { title: 'Total Assets', value: metrics.totalAssets, icon: 'Devices2', color: '#1f5fd6' },
+    { title: 'Available', value: metrics.availableAssets, icon: 'SkypeCheck', color: '#0f7a43' },
+    { title: 'Assigned', value: metrics.assignedAssets, icon: 'Contact', color: '#6d34c9' },
+    { title: 'In Repair', value: metrics.repairAssets, icon: 'Repair', color: '#c2750a' },
+    { title: 'Active Licences', value: metrics.activeLicences === null ? '—' : metrics.activeLicences, icon: 'Permissions', color: '#0e8f8a' },
+    { title: 'Warranty due in 30 days', value: metrics.warrantiesDue, icon: 'Calendar', color: '#c8452d' }
   ];
+
+  const segments: any[] = [
+    { label: 'Available', value: metrics.availableAssets, color: '#16a34a' },
+    { label: 'Assigned', value: metrics.assignedAssets, color: '#2563eb' },
+    { label: 'In repair', value: metrics.repairAssets, color: '#f59e0b' },
+    { label: 'Retired', value: metrics.retiredAssets, color: '#94a3b8' }
+  ];
+  const segmentTotal: number = segments.reduce((sum: number, seg: any) => sum + seg.value, 0);
+  const pct = (value: number): number => segmentTotal ? Math.round((value / segmentTotal) * 100) : 0;
+  const hasWarnings: boolean = metrics.warrantiesDue > 0;
 
   return (
     <div className={styles.dashboard}>
       <div className={styles.sectionHeading}>
-        <div><h2>Overview</h2><p>Current asset and licence position</p></div>
-        <button className={styles.refreshButton} onClick={load} type="button">Refresh</button>
+        <div><h2>Overview</h2><p>Current asset and licence position at a glance.</p></div>
+        <button className={styles.refreshButton} onClick={load} type="button" disabled={loading}>
+          <Icon iconName="Refresh" /> Refresh
+        </button>
       </div>
 
       {error && <MessageBar messageBarType={MessageBarType.error}>{error}</MessageBar>}
@@ -49,33 +61,49 @@ export const Dashboard: React.FC = () => {
       {loading ? (
         <div className={styles.loading}><Spinner size={SpinnerSize.large} label="Loading dashboard..." /></div>
       ) : (
-        <div className={styles.metricGrid}>
-          {cards.map((card: any) => (
-            <div className={styles.metricCard} key={card.title}>
-              <div className={styles.metricTop}>
-                <span className={styles.metricIcon} style={{ color: card.color }}><Icon iconName={card.icon} /></span>
-                <span className={styles.metricLabel}>{card.title}</span>
+        <>
+          <div className={styles.metricGrid}>
+            {cards.map((card: any) => (
+              <div className={styles.metricCard} key={card.title}>
+                <span className={styles.metricIcon} style={{ color: card.color, background: card.color + '14' }}><Icon iconName={card.icon} /></span>
+                <div className={styles.metricBody}>
+                  <div className={styles.metricLabel}>{card.title}</div>
+                  <div className={styles.metricValue}>{card.value}</div>
+                </div>
               </div>
-              <div className={styles.metricValue}>{card.value}</div>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
 
-      <div className={styles.bottomGrid}>
-        <div className={styles.panel}>
-          <h3>Asset status</h3>
-          <div className={styles.statusRow}><span>Available</span><strong>{metrics.availableAssets}</strong></div>
-          <div className={styles.statusRow}><span>Assigned</span><strong>{metrics.assignedAssets}</strong></div>
-          <div className={styles.statusRow}><span>Repair</span><strong>{metrics.repairAssets}</strong></div>
-          <div className={styles.statusRow}><span>Retired</span><strong>{metrics.retiredAssets}</strong></div>
-        </div>
-        <div className={styles.panel}>
-          <h3>Attention required</h3>
-          <div className={styles.attentionNumber}>{metrics.warrantiesDue}</div>
-          <p>Assets with warranty expiry in the next 30 days.</p>
-        </div>
-      </div>
+          <div className={styles.bottomGrid}>
+            <div className={styles.panel}>
+              <div className={styles.panelHead}><h3>Asset status</h3><span>{segmentTotal} tracked</span></div>
+              <div className={styles.bar} role="img" aria-label="Asset status distribution">
+                {segmentTotal > 0 && segments.map((seg: any) => seg.value > 0 && (
+                  <span key={seg.label} className={styles.barSeg} style={{ width: pct(seg.value) + '%', background: seg.color }} title={seg.label + ': ' + seg.value} />
+                ))}
+              </div>
+              <div className={styles.legend}>
+                {segments.map((seg: any) => (
+                  <div className={styles.legendRow} key={seg.label}>
+                    <span className={styles.dot} style={{ background: seg.color }} />
+                    <span className={styles.legendLabel}>{seg.label}</span>
+                    <strong>{seg.value}</strong>
+                    <span className={styles.legendPct}>{pct(seg.value)}%</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className={styles.panel + ' ' + (hasWarnings ? styles.panelWarn : styles.panelOk)}>
+              <div className={styles.panelHead}><h3>Attention required</h3></div>
+              <div className={styles.attentionNumber}>{metrics.warrantiesDue}</div>
+              <p>{hasWarnings
+                ? 'Assets with warranty expiring in the next 30 days. Review them before cover lapses.'
+                : 'No warranties expire in the next 30 days. All clear.'}</p>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };

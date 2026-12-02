@@ -87,8 +87,13 @@ export const ReminderLog: React.FC = () => {
     {loading ? <Spinner size={SpinnerSize.large} label="Loading records..." /> : <DetailsList items={filtered} columns={columns}
       setKey="ReminderLog" layoutMode={DetailsListLayoutMode.justified} selectionMode={SelectionMode.none} />}
     {!false && <Dialog hidden={!dialogOpen} onDismiss={() => !saving && setDialogOpen(false)}
-      dialogContentProps={{type: DialogType.largeHeader, title: (editingId ? 'Edit ' : 'Add ') + 'Reminder Log'}}
-      modalProps={{isBlocking:saving, styles:{main:{width:'min(1050px, calc(100vw - 48px))', maxWidth:1050}}}}>
+      dialogContentProps={{ type: DialogType.largeHeader, title: (editingId ? 'Edit ' : 'Add ') + 'Reminder Log' }}
+      modalProps={{
+        isBlocking: saving,
+        // styles:{main:{width:'min(1050px, calc(100vw - 48px))', maxWidth:1050}}
+      }}
+      minWidth={800}
+    >
       <div className={styles.formGrid}>{fields.map((f: IField) => <div key={f.name} className={f.type === 'multiline' ? styles.fullWidth : ''}>{renderField(f)}</div>)}</div>
       {error && <MessageBar messageBarType={MessageBarType.error}>{error}</MessageBar>}
       <DialogFooter><PrimaryButton text={saving ? 'Saving...' : 'Save'} onClick={save} disabled={saving} />

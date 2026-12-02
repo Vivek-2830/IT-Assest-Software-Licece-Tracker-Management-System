@@ -1,0 +1,21 @@
+// Small reusable cell renderers: status pills and person avatars.
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px;
+  border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap;
+  &::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+}
+.green  { color: #0f7a43; background: #e6f6ec; }
+.blue   { color: #1a56b8; background: #e8f0ff; }
+.amber  { color: #9a5b00; background: #fff3d6; }
+.red    { color: #b42318; background: #fdeceb; }
+.grey   { color: #566377; background: #eef1f5; }
+.purple { color: #6d34c9; background: #f2ecfd; }
+
+.person { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.avatar {
+  flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .02em;
+}
+.personName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--itam-ink); }
+.dash { color: var(--itam-faint); }

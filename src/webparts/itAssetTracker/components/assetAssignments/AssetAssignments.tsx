@@ -7,6 +7,7 @@ import {
 } from '@fluentui/react';
 import { AssetAssignmentService, IAssetLookupOption } from '../../services/AssetAssignmentService';
 import styles from './AssetAssignments.module.scss';
+import { StatusBadge, PersonCell } from '../shared/Shared';
 
 interface IField {
   name: string;
@@ -281,19 +282,19 @@ export const AssetAssignments: React.FC = () => {
     },
     {
       key: 'assignedTo', name: 'Assigned To', minWidth: 130, maxWidth: 200,
-      onRender: (item: any) => item.AssignedTo ? item.AssignedTo.Title : ''
+      onRender: (item: any) => <PersonCell name={item.AssignedTo ? item.AssignedTo.Title : ''} />
     },
     {
-      key: 'assignedDate', name: 'Assigned Date', fieldName: 'AssignedDate',
-      minWidth: 110, maxWidth: 140
+      key: 'assignedDate', name: 'Assigned Date',
+      minWidth: 110, maxWidth: 140, onRender: (item: any) => dateValue(item.AssignedDate) || '—'
     },
     {
-      key: 'returnedDate', name: 'Returned Date', fieldName: 'ReturnedDate',
-      minWidth: 110, maxWidth: 140
+      key: 'returnedDate', name: 'Returned Date',
+      minWidth: 110, maxWidth: 140, onRender: (item: any) => dateValue(item.ReturnedDate) || '—'
     },
     {
-      key: 'status', name: 'Status', fieldName: 'AssignmentStatus',
-      minWidth: 90, maxWidth: 110
+      key: 'status', name: 'Status',
+      minWidth: 90, maxWidth: 110, onRender: (item: any) => <StatusBadge value={item.AssignmentStatus} />
     },
     {
       key: 'actions', name: 'Actions', minWidth: 85, maxWidth: 95,
@@ -320,7 +321,7 @@ export const AssetAssignments: React.FC = () => {
         <p>Assign available assets to employees and record returns.</p>
         <span>SharePoint list · {items.length} records</span>
       </div>
-      <PrimaryButton text="Add New" iconProps={{ iconName: 'Add' }} onClick={openNew} />
+      <PrimaryButton className='AddButton' text="Add New" iconProps={{ iconName: 'Add' }} onClick={openNew} />
     </div>
 
     {error && <MessageBar messageBarType={MessageBarType.error} onDismiss={() => setError('')}>{error}</MessageBar>}
@@ -342,6 +343,7 @@ export const AssetAssignments: React.FC = () => {
           selectionMode={SelectionMode.none}
         />}
 
+    {!loading && filtered.length === 0 && <div className={styles.empty}>No records found. Add a new record or adjust your search.</div>}
     <Dialog
       hidden={!dialogOpen}
       onDismiss={() => !saving && setDialogOpen(false)}
@@ -351,8 +353,9 @@ export const AssetAssignments: React.FC = () => {
       }}
       modalProps={{
         isBlocking: saving,
-        styles: { main: { width: 'min(1050px, calc(100vw - 48px))', maxWidth: 1050 } }
+        // styles: { main: { width: 'min(1050px, calc(100vw - 48px))', maxWidth: 1050 } }
       }}
+      minWidth={800}
     >
       <div className={styles.formGrid}>
         {fields.map((field: IField) =>

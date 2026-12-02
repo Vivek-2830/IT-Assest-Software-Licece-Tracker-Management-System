@@ -10,6 +10,7 @@ import {
 import { AssetService } from '../../services/AssetService';
 import { IAsset, IAssetFormValues } from '../../models/IAsset';
 import styles from './Assets.module.scss';
+import { PersonCell } from '../shared/Shared';
 import { sp } from '@pnp/sp/rest';
 
 const emptyForm: IAssetFormValues = {
@@ -234,10 +235,10 @@ export const Assets: React.FC = () => {
 
   const columns: IColumn[] = [
     { key: 'tag', name: 'Asset Tag', minWidth: 90, maxWidth: 120, onRender: (item: IAsset) => <span className={styles.assetTag}>{item.AssetTag}</span> },
-    { key: 'name', name: 'Asset Name', fieldName: 'Title', minWidth: 120, isResizable: true },
+    { key: 'name', name: 'Asset Name', minWidth: 120, isResizable: true, onRender: (item: IAsset) => <span className={styles.assetName}>{item.Title}</span> },
     { key: 'type', name: 'Type', fieldName: 'AssetType', minWidth: 80, maxWidth: 110 },
     { key: 'model', name: 'Model', fieldName: 'Model', minWidth: 90, isResizable: true },
-    { key: 'holder', name: 'Current Holder', minWidth: 120, onRender: (item: IAsset) => item.CurrentHolder ? item.CurrentHolder.Title : '—' },
+    { key: 'holder', name: 'Current Holder', minWidth: 150, onRender: (item: IAsset) => <PersonCell name={item.CurrentHolder ? item.CurrentHolder.Title : ''} /> },
     { key: 'status', name: 'Status', minWidth: 90, onRender: (item: IAsset) => <span className={styles['status' + item.AssetStatus]}>{item.AssetStatus}</span> },
     { key: 'warranty', name: 'Warranty End', minWidth: 100, onRender: (item: IAsset) => item.WarrantyEnd ? new Date(item.WarrantyEnd).toLocaleDateString() : '—' },
     {
@@ -254,7 +255,7 @@ export const Assets: React.FC = () => {
   return (
     <div className={styles.assets}>
       <div className={styles.toolbar}>
-        <div><h2>IT Assets</h2><p>Register, search and maintain your organisation's IT equipment.</p></div>
+        <div><h2>IT Assets</h2><p>Register, search and maintain your organisation's IT equipment. {!loading && <strong>{filtered.length} of {items.length} shown</strong>}</p></div>
         <PrimaryButton text="Add Asset" iconProps={{ iconName: 'Add' }} onClick={openNew} />
       </div>
 
@@ -284,7 +285,7 @@ export const Assets: React.FC = () => {
         hidden={!dialogOpen}
         onDismiss={() => setDialogOpen(false)}
         dialogContentProps={{ type: DialogType.largeHeader, title: editing ? 'Edit Asset' : 'Add New Asset', subText: 'Enter the asset information below.' }}
-        minWidth={640}
+        minWidth={800}
         modalProps={{ isBlocking: saving }}
       >
         <div className={styles.formGrid}>

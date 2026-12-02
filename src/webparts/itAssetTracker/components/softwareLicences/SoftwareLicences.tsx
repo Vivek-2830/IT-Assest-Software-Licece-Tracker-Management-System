@@ -3,6 +3,7 @@ import { DetailsList, DetailsListLayoutMode, IColumn, SelectionMode, PrimaryButt
   TextField, Dropdown, IDropdownOption, Toggle, Dialog, DialogType, DialogFooter, MessageBar, MessageBarType, Spinner, SpinnerSize } from '@fluentui/react';
 import { SoftwareLicenceService } from '../../services/SoftwareLicenceService';
 import styles from './SoftwareLicences.module.scss';
+import { StatusBadge } from '../shared/Shared';
 
 interface IField { name: string; label: string; type: string; required?: boolean; choices?: string[]; }
 const fields: IField[] = [
@@ -82,7 +83,7 @@ export const SoftwareLicences: React.FC = () => {
   };
   const columns: IColumn[] = [
     { key: 'id', name: 'ID', fieldName: 'Id', minWidth: 45, maxWidth: 55 },
-    ...fields.filter((f: IField) => f.type !== 'multiline').slice(0, 5).map((f: IField) => ({ key: f.name, name: f.label, fieldName: f.name, minWidth: 110, maxWidth: 220, isResizable: true })),
+    ...fields.filter((f: IField) => f.type !== 'multiline').slice(0, 5).map((f: IField) => ({ key: f.name, name: f.label, fieldName: f.name, minWidth: 110, maxWidth: 220, isResizable: true, onRender: (f.name === 'LicenceStatus' || f.name === 'EntityType') ? (item: any) => <StatusBadge value={item[f.name]} /> : undefined })),
     ...(false ? [] : [{ key: 'actions', name: 'Actions', minWidth: 85, maxWidth: 95, onRender: (item: any) => <DefaultButton text="Edit" onClick={() => openEdit(item)} /> }])
   ];
   const filtered: any[] = items.filter((item: any) => !search || fields.some((f: IField) => String(item[f.name] === undefined || item[f.name] === null ? '' : item[f.name]).toLowerCase().indexOf(search.toLowerCase()) >= 0));
@@ -94,9 +95,15 @@ export const SoftwareLicences: React.FC = () => {
     <SearchBox className={styles.search} placeholder="Search Software Licences..." value={search} onChange={(ev,v) => setSearch(v || '')} />
     {loading ? <Spinner size={SpinnerSize.large} label="Loading records..." /> : <DetailsList items={filtered} columns={columns}
       setKey="SoftwareLicences" layoutMode={DetailsListLayoutMode.justified} selectionMode={SelectionMode.none} />}
+    {!loading && filtered.length === 0 && <div className={styles.empty}>No records found. Add a new record or adjust your search.</div>}
     {!false && <Dialog hidden={!dialogOpen} onDismiss={() => !saving && setDialogOpen(false)}
-      dialogContentProps={{type: DialogType.largeHeader, title: (editingId ? 'Edit ' : 'Add ') + 'Software Licences'}}
-      modalProps={{isBlocking:saving, styles:{main:{width:'min(1050px, calc(100vw - 48px))', maxWidth:1050}}}}>
+      dialogContentProps={{ type: DialogType.largeHeader, title: (editingId ? 'Edit ' : 'Add ') + 'Software Licences' }}
+      modalProps={{
+        isBlocking: saving,
+        styles: { main: { width: 'min(1050px, calc(100vw - 48px))', maxWidth: 1050 } }
+      }}
+      minWidth={800}
+    >
       <div className={styles.formGrid}>{fields.map((f: IField) => <div key={f.name} className={f.type === 'multiline' ? styles.fullWidth : ''}>{renderField(f)}</div>)}</div>
       {error && <MessageBar messageBarType={MessageBarType.error}>{error}</MessageBar>}
       <DialogFooter><PrimaryButton text={saving ? 'Saving...' : 'Save'} onClick={save} disabled={saving} />

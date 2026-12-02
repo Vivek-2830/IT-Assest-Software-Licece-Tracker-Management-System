@@ -8,6 +8,7 @@ import { sp } from '@pnp/sp';
 import { LicenceAssignmentService } from '../../services/LicenceAssignmentService';
 import { ILicenceLookupOption } from '../../models/ILicenceAssignment';
 import styles from './LicenceAssignments.module.scss';
+import { StatusBadge, PersonCell } from '../shared/Shared';
 
 interface IFormValues {
   Title: string; LicenceID: number | ''; TargetPersonEmail: string; TargetAssetID: string; LicenceCodeSnapshot: string;
@@ -102,12 +103,12 @@ export const LicenceAssignments: React.FC = () => {
   const columns: IColumn[] = [
     { key: 'id', name: 'ID', fieldName: 'Id', minWidth: 45, maxWidth: 55 },
     { key: 'licence', name: 'Licence ID', minWidth: 100, maxWidth: 130, onRender: (item: any) => item.LicenceIDId || item.LicenceID || '' },
-    { key: 'person', name: 'Target Person', minWidth: 150, maxWidth: 220, onRender: (item: any) => item.TargetPerson ? (item.TargetPerson.Title || item.TargetPerson.EMail) : '' },
+    { key: 'person', name: 'Target Person', minWidth: 150, maxWidth: 220, onRender: (item: any) => <PersonCell name={item.TargetPerson ? (item.TargetPerson.Title || item.TargetPerson.EMail) : ''} /> },
     { key: 'asset', name: 'Target Asset ID', fieldName: 'TargetAssetID', minWidth: 110, maxWidth: 150 },
     { key: 'licenceCode', name: 'Licence Code Snapshot', fieldName: 'LicenceCodeSnapshot', minWidth: 160, maxWidth: 210 },
     { key: 'assigned', name: 'Assigned Date', minWidth: 100, maxWidth: 130, onRender: (item: any) => dateValue(item.AssignedDate) },
     { key: 'reclaimed', name: 'Reclaimed Date', minWidth: 100, maxWidth: 130, onRender: (item: any) => dateValue(item.ReclaimedDate) },
-    { key: 'status', name: 'Status', fieldName: 'AllocationStatus', minWidth: 90, maxWidth: 120 },
+    { key: 'status', name: 'Status', minWidth: 90, maxWidth: 120, onRender: (item: any) => <StatusBadge value={item.AllocationStatus} /> },
     { key: 'actions', name: 'Actions', minWidth: 80, maxWidth: 90, onRender: (item: any) => <DefaultButton text="Edit" onClick={() => openEdit(item)} /> }
   ];
 
@@ -119,9 +120,15 @@ export const LicenceAssignments: React.FC = () => {
     <SearchBox className={styles.search} placeholder="Search Licence Assignments..." value={search} onChange={(ev, v) => setSearch(v || '')} />
     {loading ? <Spinner size={SpinnerSize.large} label="Loading records..." /> : <DetailsList items={filtered} columns={columns}
       setKey="LicenceAssignments" layoutMode={DetailsListLayoutMode.justified} selectionMode={SelectionMode.none} />}
+    {!loading && filtered.length === 0 && <div className="empty">No records found. Add a new record or adjust your search.</div>}
     <Dialog hidden={!dialogOpen} onDismiss={() => !saving && setDialogOpen(false)}
       dialogContentProps={{ type: DialogType.largeHeader, title: (editingId ? 'Edit ' : 'Add ') + 'Licence Assignment' }}
-      modalProps={{ isBlocking: saving, styles: { main: { width: 'min(1050px, calc(100vw - 48px))', maxWidth: 1050 } } }}>
+      modalProps={{
+        isBlocking: saving,
+        // styles: { main: { width: 'min(1050px, calc(100vw - 48px))', maxWidth: 1050 } } 
+      }}
+      minWidth={800}
+    >
       <div className={styles.formGrid}>
         <div><TextField label="Allocation Title" value={values.Title} onChange={(ev, v) => setValues({ ...values, Title: v || '' })} /></div>
         <div><Dropdown label="Licence ID" placeholder="Select Software_Licences item ID" required options={licenceOptions}
