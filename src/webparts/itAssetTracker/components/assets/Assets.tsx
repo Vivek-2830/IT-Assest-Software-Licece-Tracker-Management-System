@@ -62,13 +62,21 @@ function mapToForm(asset?: IAsset): IAssetFormValues {
   };
 }
 
-export const Assets: React.FC = () => {
+export interface IAssetsProps {
+  initialStatus?: string;
+}
+
+export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
   const [items, setItems] = React.useState<IAsset[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
   const [saving, setSaving] = React.useState<boolean>(false);
   const [error, setError] = React.useState<string>('');
   const [search, setSearch] = React.useState<string>('');
-  const [status, setStatus] = React.useState<string>('All');
+  const [status, setStatus] = React.useState<string>(props.initialStatus || 'All');
+
+  React.useEffect(() => {
+    setStatus(props.initialStatus || 'All');
+  }, [props.initialStatus]);
   const [dialogOpen, setDialogOpen] = React.useState<boolean>(false);
   const [editing, setEditing] = React.useState<IAsset | undefined>(undefined);
   const [form, setForm] = React.useState<IAssetFormValues>({ ...emptyForm });

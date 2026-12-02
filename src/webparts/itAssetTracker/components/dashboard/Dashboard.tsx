@@ -4,12 +4,16 @@ import { DashboardService } from '../../services/DashboardService';
 import { IAssetDashboardMetrics } from '../../models/IAsset';
 import styles from './Dashboard.module.scss';
 
+export interface IDashboardProps {
+  onNavigate: (status: string) => void;
+}
+
 const initialMetrics: IAssetDashboardMetrics = {
   totalAssets: 0, availableAssets: 0, assignedAssets: 0,
   repairAssets: 0, retiredAssets: 0, activeLicences: null, warrantiesDue: 0
 };
 
-export const Dashboard: React.FC = () => {
+export const Dashboard: React.FC<IDashboardProps> = (props: IDashboardProps) => {
   const [metrics, setMetrics] = React.useState<IAssetDashboardMetrics>(initialMetrics);
   const [loading, setLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState<string>('');
@@ -29,10 +33,10 @@ export const Dashboard: React.FC = () => {
   React.useEffect(() => { load(); }, [load]);
 
   const cards: any[] = [
-    { title: 'Total Assets', value: metrics.totalAssets, icon: 'Devices2', color: '#1f5fd6' },
-    { title: 'Available', value: metrics.availableAssets, icon: 'SkypeCheck', color: '#0f7a43' },
-    { title: 'Assigned', value: metrics.assignedAssets, icon: 'Contact', color: '#6d34c9' },
-    { title: 'In Repair', value: metrics.repairAssets, icon: 'Repair', color: '#c2750a' },
+    { title: 'Total Assets', value: metrics.totalAssets, icon: 'Devices2', color: '#1f5fd6', status: 'All' },
+    { title: 'Available', value: metrics.availableAssets, icon: 'SkypeCheck', color: '#0f7a43', status: 'Available' },
+    { title: 'Assigned', value: metrics.assignedAssets, icon: 'Contact', color: '#6d34c9', status: 'Assigned' },
+    { title: 'In Repair', value: metrics.repairAssets, icon: 'Repair', color: '#c2750a', status: 'Repair' },
     { title: 'Active Licences', value: metrics.activeLicences === null ? '—' : metrics.activeLicences, icon: 'Permissions', color: '#0e8f8a' },
     { title: 'Warranty due in 30 days', value: metrics.warrantiesDue, icon: 'Calendar', color: '#c8452d' }
   ];
@@ -64,13 +68,13 @@ export const Dashboard: React.FC = () => {
         <>
           <div className={styles.metricGrid}>
             {cards.map((card: any) => (
-              <div className={styles.metricCard} key={card.title}>
+              <button type="button" className={styles.metricCard} key={card.title} onClick={() => props.onNavigate(card.status)} aria-label={'Open IT Assets: ' + card.title}>
                 <span className={styles.metricIcon} style={{ color: card.color, background: card.color + '14' }}><Icon iconName={card.icon} /></span>
                 <div className={styles.metricBody}>
                   <div className={styles.metricLabel}>{card.title}</div>
                   <div className={styles.metricValue}>{card.value}</div>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
 
