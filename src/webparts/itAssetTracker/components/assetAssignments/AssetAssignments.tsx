@@ -3,7 +3,7 @@ import { sp } from '@pnp/sp';
 import {
   DetailsList, DetailsListLayoutMode, IColumn, SelectionMode, PrimaryButton, DefaultButton, SearchBox,
   TextField, Dropdown, IDropdownOption, Dialog, DialogType, DialogFooter, MessageBar, MessageBarType,
-  Spinner, SpinnerSize, NormalPeoplePicker, IPersonaProps
+  Spinner, SpinnerSize, NormalPeoplePicker, IPersonaProps, IconButton
 } from '@fluentui/react';
 import { AssetAssignmentService, IAssetLookupOption } from '../../services/AssetAssignmentService';
 import styles from './AssetAssignments.module.scss';
@@ -24,9 +24,9 @@ const fields: IField[] = [
   { name: 'AssignedByEmail', label: 'Assigned By', type: 'person' },
   { name: 'AssignedDate', label: 'Assigned Date', type: 'date', required: true },
   { name: 'ReturnedDate', label: 'Returned Date', type: 'date' },
-  { name: 'ConditionOut', label: 'Condition Out', type: 'choice', choices: ['Good', 'Fair', 'Damaged', 'Unknown'] },
-  { name: 'ConditionIn', label: 'Condition In', type: 'choice', choices: ['Good', 'Fair', 'Damaged', 'Unknown'] },
-  { name: 'AssignmentStatus', label: 'Assignment Status', type: 'choice', choices: ['Open', 'Closed'] },
+  { name: 'ConditionIn', label: 'Condition In', type: 'choice', choices: ['Good', 'Fair', 'Damaged'] },
+  { name: 'ConditionOut', label: 'Condition Out', type: 'choice', choices: ['Good', 'Fair', 'Damaged'] },
+  { name: 'AssignmentStatus', label: 'Assignment Status', type: 'choice', choices: ['Assigned', 'Closed'] },
   { name: 'ReceivedByEmail', label: 'Received By', type: 'person' },
   { name: 'Notes', label: 'Notes', type: 'multiline' }
 ];
@@ -34,7 +34,7 @@ const fields: IField[] = [
 const emptyValues = (): any => {
   const value: any = {};
   fields.forEach((field: IField) => { value[field.name] = ''; });
-  value.AssignmentStatus = 'Open';
+  value.AssignmentStatus = 'Assigned';
   return value;
 };
 
@@ -62,6 +62,8 @@ export const AssetAssignments: React.FC = () => {
   const [error, setError] = React.useState<string>('');
   const [search, setSearch] = React.useState<string>('');
   const [dialogOpen, setDialogOpen] = React.useState<boolean>(false);
+  const [viewOnly, setViewOnly] = React.useState<boolean>(false);
+  const [deleteTarget, setDeleteTarget] = React.useState<any>(undefined);
   const [editingId, setEditingId] = React.useState<number | undefined>(undefined);
   const [values, setValues] = React.useState<any>(emptyValues());
 
@@ -127,6 +129,7 @@ export const AssetAssignments: React.FC = () => {
   };
 
   const openNew = (): void => {
+    setViewOnly(false);
     setEditingId(undefined);
     setValues(emptyValues());
     setAssignedToPeople([]);
@@ -137,6 +140,7 @@ export const AssetAssignments: React.FC = () => {
   };
 
   const openEdit = (item: any): void => {
+    setViewOnly(false);
     const next: any = emptyValues();
     fields.forEach((field: IField) => {
       let value: any = field.name === 'AssetID'
@@ -159,6 +163,27 @@ export const AssetAssignments: React.FC = () => {
     setValues(next);
     setError('');
     setDialogOpen(true);
+  };
+
+  const openView = (item: any): void => {
+    openEdit(item);
+    setViewOnly(true);
+  };
+
+  const confirmDelete = async (): Promise<void> => {
+    if (!deleteTarget) { return; }
+    setSaving(true);
+    setError('');
+    try {
+      await AssetAssignmentService.delete(deleteTarget.Id);
+      setDeleteTarget(undefined);
+      await loadItems();
+      await loadAssetOptions();
+    } catch (e) {
+      setError(e && e.message ? e.message : 'Unable to delete Asset Assignment.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const save = async (): Promise<void> => {
@@ -187,6 +212,8 @@ export const AssetAssignments: React.FC = () => {
       }
       setDialogOpen(false);
       await loadItems();
+      // Refresh the asset dropdown so newly assigned assets show their latest status.
+      await loadAssetOptions();
     } catch (e) {
       setError(e && e.message ? e.message : 'Unable to save Asset Assignments.');
     } finally {
@@ -217,6 +244,7 @@ export const AssetAssignments: React.FC = () => {
         <NormalPeoplePicker
           selectedItems={selectedItems}
           onResolveSuggestions={resolvePeopleSuggestions}
+          disabled={viewOnly}
           onChange={(people) => onPersonChange(people, field.name, setter)}
           itemLimit={1}
           resolveDelay={400}
@@ -227,15 +255,17 @@ export const AssetAssignments: React.FC = () => {
     }
 
     if (field.type === 'lookup' && field.name === 'AssetID') {
-      const options: IDropdownOption[] = assetOptions.map((asset: IAssetLookupOption) => {
-        const unavailable: boolean = asset.AssetStatus !== 'Available' || !!asset.ArchivedOn;
-        const isCurrentSelection: boolean = !!editingId && Number(value) === asset.Id;
-        return {
+      const options: IDropdownOption[] = assetOptions
+        .filter((asset: IAssetLookupOption) => {
+          const isCurrentSelection: boolean = !!editingId && Number(value) === asset.Id;
+          const isAvailable: boolean = asset.AssetStatus === 'Available' && !asset.ArchivedOn;
+          // Keep the current asset visible while editing an open assignment.
+          return isAvailable || isCurrentSelection;
+        })
+        .map((asset: IAssetLookupOption) => ({
           key: asset.Id,
-          text: asset.AssetTag + (asset.Title ? ' - ' + asset.Title : '') + ' (' + asset.AssetStatus + ')',
-          disabled: unavailable && !isCurrentSelection
-        };
-      });
+          text: asset.AssetTag + (asset.Title ? ' - ' + asset.Title : '') + ' (' + asset.AssetStatus + ')'
+        }));
 
       return <Dropdown
         label={field.label}
@@ -243,7 +273,7 @@ export const AssetAssignments: React.FC = () => {
         placeholder={assetsLoading ? 'Loading assets...' : 'Select an asset by Asset Tag'}
         options={options}
         selectedKey={value ? Number(value) : undefined}
-        disabled={assetsLoading || options.length === 0}
+        disabled={viewOnly || assetsLoading || options.length === 0}
         onChange={(ev, option) => setValues({ ...values, AssetID: option ? Number(option.key) : '' })}
         calloutProps={{ calloutMaxHeight: 320 }}
       />;
@@ -258,6 +288,7 @@ export const AssetAssignments: React.FC = () => {
         label={field.label}
         required={!!field.required}
         selectedKey={value || undefined}
+        disabled={viewOnly}
         options={options}
         onChange={(ev, option) => setValues({ ...values, [field.name]: option ? option.key : '' })}
       />;
@@ -270,6 +301,7 @@ export const AssetAssignments: React.FC = () => {
       rows={field.type === 'multiline' ? 3 : undefined}
       type={field.type === 'date' ? 'date' : field.type === 'number' ? 'number' : 'text'}
       value={value === undefined || value === null ? '' : String(value)}
+      readOnly={viewOnly}
       onChange={(ev, next) => setValues({ ...values, [field.name]: next || '' })}
     />;
   };
@@ -297,8 +329,27 @@ export const AssetAssignments: React.FC = () => {
       minWidth: 90, maxWidth: 110, onRender: (item: any) => <StatusBadge value={item.AssignmentStatus} />
     },
     {
-      key: 'actions', name: 'Actions', minWidth: 85, maxWidth: 95,
-      onRender: (item: any) => <DefaultButton text="Edit" onClick={() => openEdit(item)} />
+      key: 'actions', name: 'Actions', minWidth: 110, maxWidth: 125,
+      onRender: (item: any) => <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+        <IconButton
+          iconProps={{ iconName: 'View' }}
+          title="View assignment"
+          ariaLabel="View assignment"
+          onClick={() => openView(item)}
+        />
+        {item.AssignmentStatus !== 'Closed' && <IconButton
+          iconProps={{ iconName: 'Edit' }}
+          title="Edit assignment"
+          ariaLabel="Edit assignment"
+          onClick={() => openEdit(item)}
+        />}
+        <IconButton
+          iconProps={{ iconName: 'Delete' }}
+          title="Delete assignment"
+          ariaLabel="Delete assignment"
+          onClick={() => setDeleteTarget(item)}
+        />
+      </div>
     }
   ];
 
@@ -349,7 +400,7 @@ export const AssetAssignments: React.FC = () => {
       onDismiss={() => !saving && setDialogOpen(false)}
       dialogContentProps={{
         type: DialogType.largeHeader,
-        title: (editingId ? 'Edit ' : 'Add ') + 'Asset Assignment'
+        title: viewOnly ? 'View Asset Assignment' : (editingId ? 'Edit ' : 'Add ') + 'Asset Assignment'
       }}
       modalProps={{
         isBlocking: saving,
@@ -366,8 +417,34 @@ export const AssetAssignments: React.FC = () => {
       </div>
       {error && <MessageBar messageBarType={MessageBarType.error}>{error}</MessageBar>}
       <DialogFooter>
-        <PrimaryButton text={saving ? 'Saving...' : 'Save'} onClick={save} disabled={saving} />
-        <DefaultButton text="Cancel" onClick={() => setDialogOpen(false)} disabled={saving} />
+        {!viewOnly && <PrimaryButton text={saving ? 'Saving...' : 'Save'} onClick={save} disabled={saving} />}
+        <DefaultButton text={viewOnly ? 'Close' : 'Cancel'} onClick={() => setDialogOpen(false)} disabled={saving} />
+      </DialogFooter>
+    </Dialog>
+
+    <Dialog
+      hidden={!deleteTarget}
+      onDismiss={() => !saving && setDeleteTarget(undefined)}
+      dialogContentProps={{
+        type: DialogType.normal,
+        title: 'Delete Asset Assignment',
+        subText: deleteTarget
+          ? 'Are you sure you want to delete assignment #' + deleteTarget.Id + '? This action cannot be undone.'
+          : ''
+      }}
+      modalProps={{ isBlocking: saving }}
+    >
+      <DialogFooter>
+        <PrimaryButton
+          text={saving ? 'Deleting...' : 'Delete'}
+          onClick={confirmDelete}
+          disabled={saving}
+        />
+        <DefaultButton
+          text="Cancel"
+          onClick={() => setDeleteTarget(undefined)}
+          disabled={saving}
+        />
       </DialogFooter>
     </Dialog>
   </div>;

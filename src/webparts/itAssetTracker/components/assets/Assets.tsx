@@ -17,7 +17,7 @@ const emptyForm: IAssetFormValues = {
   Title: '', AssetTag: '', AssetType: 'Laptop', Manufacturer: '', Model: '',
   SerialNumber: '', PurchaseDate: '', PurchaseCost: '', Supplier: '',
   InvoiceReference: '', WarrantyEnd: '', OfficeLocation: 'Unspecified',
-  HolderEmail: '', Notes: ''
+  HolderEmail: '', AssetStatus: 'Available', Notes: ''
 };
 
 const assetTypeOptions: IDropdownOption[] = [
@@ -30,6 +30,13 @@ const locationOptions: IDropdownOption[] = [
 
 const statusOptions: IDropdownOption[] = [
   { key: 'All', text: 'All statuses' },
+  { key: 'Available', text: 'Available' },
+  { key: 'Assigned', text: 'Assigned' },
+  { key: 'Repair', text: 'Repair' },
+  { key: 'Retired', text: 'Retired' }
+];
+
+const assetStatusOptions: IDropdownOption[] = [
   { key: 'Available', text: 'Available' },
   { key: 'Assigned', text: 'Assigned' },
   { key: 'Repair', text: 'Repair' },
@@ -58,11 +65,12 @@ function mapToForm(asset?: IAsset): IAssetFormValues {
     WarrantyEnd: dateForInput(asset.WarrantyEnd),
     OfficeLocation: asset.OfficeLocation || 'Unspecified',
     HolderEmail: asset.CurrentHolder ? (asset.CurrentHolder.EMail || '') : '',
+    AssetStatus: asset.AssetStatus || 'Available',
     Notes: asset.Notes || ''
   };
 }
 
-export interface IAssetsProps {
+interface IAssetsProps {
   initialStatus?: string;
 }
 
@@ -73,12 +81,10 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
   const [error, setError] = React.useState<string>('');
   const [search, setSearch] = React.useState<string>('');
   const [status, setStatus] = React.useState<string>(props.initialStatus || 'All');
-
-  React.useEffect(() => {
-    setStatus(props.initialStatus || 'All');
-  }, [props.initialStatus]);
+  React.useEffect(() => { setStatus(props.initialStatus || 'All'); }, [props.initialStatus]);
   const [dialogOpen, setDialogOpen] = React.useState<boolean>(false);
   const [editing, setEditing] = React.useState<IAsset | undefined>(undefined);
+  const [viewOnly, setViewOnly] = React.useState<boolean>(false);
   const [form, setForm] = React.useState<IAssetFormValues>({ ...emptyForm });
   const [selectedHolder, setSelectedHolder] = React.useState<IPersonaProps[]>([]);
 
@@ -97,6 +103,7 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
   React.useEffect(() => { loadAssets(); }, [loadAssets]);
 
   const openNew = (): void => {
+    setViewOnly(false);
     setEditing(undefined);
     setForm({ ...emptyForm });
     setSelectedHolder([]);
@@ -104,6 +111,7 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
   };
 
   const openEdit = (asset: IAsset): void => {
+    setViewOnly(false);
     setEditing(asset);
     setForm(mapToForm(asset));
 
@@ -119,6 +127,19 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
 
     setDialogOpen(true);
   };
+
+  const openView = (asset: IAsset): void => {
+    setViewOnly(true);
+    setEditing(asset);
+    setForm(mapToForm(asset));
+    if (asset.CurrentHolder) {
+      setSelectedHolder([{ text: asset.CurrentHolder.Title, secondaryText: asset.CurrentHolder.EMail }]);
+    } else {
+      setSelectedHolder([]);
+    }
+    setDialogOpen(true);
+  };
+
   const setField = (field: keyof IAssetFormValues, value: string): void => {
     setForm((old: IAssetFormValues) => ({ ...old, [field]: value }));
   };
@@ -194,15 +215,15 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
     }
   };
 
-  const archive = async (asset: IAsset): Promise<void> => {
-    if (!window.confirm('Archive ' + asset.AssetTag + '? The record will be retained and hidden from the active list.')) {
+  const removeAsset = async (asset: IAsset): Promise<void> => {
+    if (!window.confirm('Permanently delete ' + asset.AssetTag + '? This action cannot be undone.')) {
       return;
     }
     try {
-      await AssetService.archiveAsset(asset.Id);
+      await AssetService.deleteAsset(asset.Id);
       await loadAssets();
     } catch (e) {
-      setError(e && e.message ? e.message : 'Unable to archive asset.');
+      setError(e && e.message ? e.message : 'Unable to delete asset.');
     }
   };
 
@@ -250,11 +271,14 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
     { key: 'status', name: 'Status', minWidth: 90, onRender: (item: IAsset) => <span className={styles['status' + item.AssetStatus]}>{item.AssetStatus}</span> },
     { key: 'warranty', name: 'Warranty End', minWidth: 100, onRender: (item: IAsset) => item.WarrantyEnd ? new Date(item.WarrantyEnd).toLocaleDateString() : '—' },
     {
-      key: 'actions', name: 'Actions', minWidth: 75, maxWidth: 90,
+      key: 'actions', name: 'Actions', minWidth: 105, maxWidth: 120,
       onRender: (item: IAsset) => (
         <div className={styles.actions}>
-          <IconButton iconProps={{ iconName: 'Edit' }} title="Edit" ariaLabel="Edit asset" onClick={() => openEdit(item)} />
-          <IconButton iconProps={{ iconName: 'Archive' }} title="Archive" ariaLabel="Archive asset" onClick={() => archive(item)} />
+          <IconButton iconProps={{ iconName: 'View' }} title="View" ariaLabel="View asset" onClick={() => openView(item)} />
+          {item.AssetStatus !== 'Retired' && (
+            <IconButton iconProps={{ iconName: 'Edit' }} title="Edit" ariaLabel="Edit asset" onClick={() => openEdit(item)} />
+          )}
+          <IconButton iconProps={{ iconName: 'Delete' }} title="Delete" ariaLabel="Delete asset" onClick={() => removeAsset(item)} />
         </div>
       )
     }
@@ -292,28 +316,30 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
       <Dialog
         hidden={!dialogOpen}
         onDismiss={() => setDialogOpen(false)}
-        dialogContentProps={{ type: DialogType.largeHeader, title: editing ? 'Edit Asset' : 'Add New Asset', subText: 'Enter the asset information below.' }}
+        dialogContentProps={{ type: DialogType.largeHeader, title: viewOnly ? 'View Asset' : (editing ? 'Edit Asset' : 'Add New Asset'), subText: viewOnly ? 'Asset details.' : 'Enter the asset information below.' }}
         minWidth={800}
         modalProps={{ isBlocking: saving }}
       >
         <div className={styles.formGrid}>
-          <TextField label="Asset Name" required value={form.Title} onChange={(_, v) => setField('Title', v || '')} />
-          <TextField label="Asset Tag" required value={form.AssetTag} onChange={(_, v) => setField('AssetTag', v || '')} />
-          <Dropdown label="Asset Type" selectedKey={form.AssetType} options={assetTypeOptions} onChange={(_, o) => setField('AssetType', String(o.key))} />
-          <TextField label="Manufacturer" value={form.Manufacturer} onChange={(_, v) => setField('Manufacturer', v || '')} />
-          <TextField label="Model" value={form.Model} onChange={(_, v) => setField('Model', v || '')} />
-          <TextField label="Serial Number" value={form.SerialNumber} onChange={(_, v) => setField('SerialNumber', v || '')} />
-          <TextField label="Purchase Date" type="date" value={form.PurchaseDate} onChange={(_, v) => setField('PurchaseDate', v || '')} />
-          <TextField label="Purchase Cost" type="number" prefix="£" value={form.PurchaseCost} onChange={(_, v) => setField('PurchaseCost', v || '')} />
-          <TextField label="Supplier" value={form.Supplier} onChange={(_, v) => setField('Supplier', v || '')} />
-          <TextField label="Invoice Reference" value={form.InvoiceReference} onChange={(_, v) => setField('InvoiceReference', v || '')} />
-          <TextField label="Warranty End" type="date" value={form.WarrantyEnd} onChange={(_, v) => setField('WarrantyEnd', v || '')} />
-          <Dropdown label="Office Location" selectedKey={form.OfficeLocation} options={locationOptions} onChange={(_, o) => setField('OfficeLocation', String(o.key))} />
+          <TextField label="Asset Name" required value={form.Title} onChange={(_, v) => setField('Title', v || '')} readOnly={viewOnly} />
+          <TextField label="Asset Tag" required value={form.AssetTag} onChange={(_, v) => setField('AssetTag', v || '')} readOnly={viewOnly} />
+          <Dropdown label="Asset Type" disabled={viewOnly} selectedKey={form.AssetType} options={assetTypeOptions} onChange={(_, o) => setField('AssetType', String(o.key))} />
+          <TextField label="Manufacturer" value={form.Manufacturer} onChange={(_, v) => setField('Manufacturer', v || '')} readOnly={viewOnly} />
+          <TextField label="Model" value={form.Model} onChange={(_, v) => setField('Model', v || '')} readOnly={viewOnly} />
+          <TextField label="Serial Number" value={form.SerialNumber} onChange={(_, v) => setField('SerialNumber', v || '')} readOnly={viewOnly} />
+          <TextField label="Purchase Date" type="date" value={form.PurchaseDate} onChange={(_, v) => setField('PurchaseDate', v || '')} readOnly={viewOnly} />
+          <TextField label="Purchase Cost" type="number" prefix="£" value={form.PurchaseCost} onChange={(_, v) => setField('PurchaseCost', v || '')} readOnly={viewOnly} />
+          <TextField label="Supplier" value={form.Supplier} onChange={(_, v) => setField('Supplier', v || '')} readOnly={viewOnly} />
+          <TextField label="Invoice Reference" value={form.InvoiceReference} onChange={(_, v) => setField('InvoiceReference', v || '')} readOnly={viewOnly} />
+          <TextField label="Warranty End" type="date" value={form.WarrantyEnd} onChange={(_, v) => setField('WarrantyEnd', v || '')} readOnly={viewOnly} />
+          <Dropdown label="Office Location" disabled={viewOnly} selectedKey={form.OfficeLocation} options={locationOptions} onChange={(_, o) => setField('OfficeLocation', String(o.key))} />
+          <Dropdown label="Status" disabled={viewOnly} selectedKey={form.AssetStatus} options={assetStatusOptions} onChange={(_, o) => setField('AssetStatus', String(o.key))} />
           {/* <TextField label="Current Holder Email" type="email" value={form.HolderEmail} onChange={(_, v) => setField('HolderEmail', v || '')} /> */}
           <div className="formField">
             <label>Current Holder</label>
 
             <NormalPeoplePicker
+              disabled={viewOnly}
               onResolveSuggestions={onResolveSuggestions}
               onChange={(items) => {
                 setSelectedHolder(items || []);
@@ -329,11 +355,11 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
               }}
             />
           </div>
-          <div className={styles.fullWidth}><TextField label="Notes" multiline rows={3} value={form.Notes} onChange={(_, v) => setField('Notes', v || '')} /></div>
+          <div className={styles.fullWidth}><TextField label="Notes" multiline rows={3} value={form.Notes} onChange={(_, v) => setField('Notes', v || '')} readOnly={viewOnly} /></div>
         </div>
         <DialogFooter>
-          <PrimaryButton text={saving ? 'Saving...' : 'Save'} onClick={save} disabled={saving} />
-          <DefaultButton text="Cancel" onClick={() => setDialogOpen(false)} disabled={saving} />
+          {!viewOnly && <PrimaryButton text={saving ? 'Saving...' : 'Save'} onClick={save} disabled={saving} />}
+          <DefaultButton text={viewOnly ? 'Close' : 'Cancel'} onClick={() => setDialogOpen(false)} disabled={saving} />
         </DialogFooter>
       </Dialog>
     </div>

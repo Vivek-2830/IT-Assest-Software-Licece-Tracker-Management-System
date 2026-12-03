@@ -39,6 +39,7 @@ export interface IAssetFormValues {
   WarrantyEnd: string;
   OfficeLocation: string;
   HolderEmail: string;
+  AssetStatus: AssetStatus;
   Notes: string;
 }
 

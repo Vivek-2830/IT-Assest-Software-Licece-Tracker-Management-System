@@ -47,7 +47,7 @@ const nav: INavGroup[] = [
   ] }
 ];
 
-const renderScreen = (key: string, assetStatus: string): JSX.Element => {
+const renderScreen = (key: string, assetStatus: string, onNavigate: (screen: string, status?: string) => void): JSX.Element => {
   switch (key) {
     case 'assets': return <Assets initialStatus={assetStatus} />;
     case 'asset-assignments': return <AssetAssignmentsScreen />;
@@ -58,7 +58,7 @@ const renderScreen = (key: string, assetStatus: string): JSX.Element => {
     // case 'activity': return <ActivityLogScreen />;
     // case 'documents': return <DocumentsScreen />;
     // case 'settings': return <AppSettingsScreen />;
-    default: return <div />;
+    default: return <Dashboard onNavigate={onNavigate} />;
   }
 };
 
@@ -66,9 +66,9 @@ const ITAssetTracker: React.FC<IITAssetTrackerProps> = (props: IITAssetTrackerPr
   const [active, setActive] = React.useState<string>('dashboard');
   const [assetStatus, setAssetStatus] = React.useState<string>('All');
 
-  const navigateToAssets = (status: string): void => {
-    setAssetStatus(status);
-    setActive('assets');
+  const navigate = (screen: string, status?: string): void => {
+    if (screen === 'assets') { setAssetStatus(status || 'All'); }
+    setActive(screen);
   };
 
   return (
@@ -95,10 +95,7 @@ const ITAssetTracker: React.FC<IITAssetTrackerProps> = (props: IITAssetTrackerPr
                   type="button"
                   className={styles.navItem + (active === item.key ? ' ' + styles.navActive : '')}
                   aria-current={active === item.key ? 'page' : undefined}
-                  onClick={() => {
-                    if (item.key === 'assets') { setAssetStatus('All'); }
-                    setActive(item.key);
-                  }}
+                  onClick={() => navigate(item.key)}
                 >
                   <Icon iconName={item.icon} className={styles.navIcon} />
                   <span>{item.text}</span>
@@ -108,9 +105,7 @@ const ITAssetTracker: React.FC<IITAssetTrackerProps> = (props: IITAssetTrackerPr
           ))}
         </nav>
       </aside>
-      <main className={styles.content} key={active + '-' + assetStatus}>
-          {active === 'dashboard' ? <Dashboard onNavigate={navigateToAssets} /> : renderScreen(active, assetStatus)}
-        </main>
+      <main className={styles.content} key={active}>{active === 'dashboard' ? <Dashboard onNavigate={navigate} /> : renderScreen(active, assetStatus, navigate)}</main>
     </div>
   );
 };

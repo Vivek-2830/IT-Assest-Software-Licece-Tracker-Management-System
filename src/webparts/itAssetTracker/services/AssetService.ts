@@ -142,9 +142,8 @@ export class AssetService {
       payload.CurrentHolderId = null;
     }
 
-    if (isNew) {
-      payload.AssetStatus = 'Available';
-    }
+    // Keep the status selected in the Add/Edit Asset form. New assets default to Available.
+    payload.AssetStatus = values.AssetStatus || (isNew ? 'Available' : 'Available');
 
     return payload;
   }
@@ -170,6 +169,10 @@ export class AssetService {
     await SharePointService.getList(ASSET_LIST_TITLE).items.getById(id).update({
       ArchivedOn: new Date().toISOString()
     });
+  }
+
+  public static async deleteAsset(id: number): Promise<void> {
+    await SharePointService.getList(ASSET_LIST_TITLE).items.getById(id).delete();
   }
 
   public static async getDashboardMetrics(): Promise<{

@@ -20,10 +20,12 @@
 .metricGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 
 .metricCard {
-  display: flex; align-items: center; gap: 16px; min-width: 0; padding: 20px;
+  display: flex; align-items: center; gap: 16px; min-width: 0; width: 100%; padding: 20px; text-align: left;
   background: #fff; border: 1px solid var(--itam-line); border-radius: var(--itam-radius); box-shadow: var(--itam-shadow);
-  transition: transform .15s ease, box-shadow .15s ease;
-  &:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(15, 27, 45, .09); }
+  font: inherit; color: inherit; cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  &:hover { transform: translateY(-2px); border-color: var(--itam-accent); box-shadow: 0 8px 22px rgba(15, 27, 45, .09); }
+  &:focus-visible { outline: 2px solid var(--itam-accent); outline-offset: 3px; }
 }
 .metricIcon {
   display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;

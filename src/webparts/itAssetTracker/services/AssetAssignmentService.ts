@@ -26,7 +26,7 @@ export class AssetAssignmentService {
     return SharePointService.ensureUser(email.trim());
   }
 
-  /** Fetch all assets for the Asset ID dropdown. */
+  /** Fetch assets; the UI filters to Available for new assignments and retains the current asset during editing. */
   public static async getAssetLookupOptions(): Promise<IAssetLookupOption[]> {
     const rows: any[] = await SharePointService.getList('IT_Assets').items
       .select('Id', 'Title', 'AssetTag', 'AssetStatus', 'ArchivedOn')
@@ -78,10 +78,10 @@ export class AssetAssignmentService {
     if (asset.AssetStatus !== 'Available') { throw new Error('Only Available assets can be assigned.'); }
 
     const existing: any[] = await SharePointService.getList(ASSET_ASSIGNMENTS_LIST).items
-      .filter("AssetIDId eq " + assetId + " and AssignmentStatus eq 'Open'")
+      .filter("AssetIDId eq " + assetId + " and AssignmentStatus eq 'Assigned'")
       .select('Id').top(1).get();
 
-    if (existing.length) { throw new Error('This asset already has an open assignment.'); }
+    if (existing.length) { throw new Error('This asset already has an Assigned assignment.'); }
 
     const assignedToId: number = await SharePointService.ensureUser(values.AssignedToEmail);
     const assignedById: number | null = await this.getOptionalUserId(values.AssignedByEmail);
@@ -98,7 +98,7 @@ export class AssetAssignmentService {
       ReturnedDate: this.toSharePointDate(values.ReturnedDate),
       ConditionOut: values.ConditionOut || null,
       ConditionIn: values.ConditionIn || null,
-      AssignmentStatus: values.AssignmentStatus || 'Open',
+      AssignmentStatus: values.AssignmentStatus || 'Assigned',
       Notes: values.Notes || ''
     };
 
@@ -108,8 +108,7 @@ export class AssetAssignmentService {
 
     const created: any = await SharePointService.getList(ASSET_ASSIGNMENTS_LIST).items.add(payload);
 
-    // Keep the asset's current assignment and holder synchronized for an open assignment.
-    if (payload.AssignmentStatus === 'Open') {
+    if (payload.AssignmentStatus === 'Assigned') {
       await SharePointService.getList('IT_Assets').items.getById(assetId).update({
         AssetStatus: 'Assigned',
         CurrentHolderId: assignedToId,
@@ -152,7 +151,7 @@ export class AssetAssignmentService {
       ReturnedDate: finalReturnedDate,
       ConditionOut: values.ConditionOut || null,
       ConditionIn: values.ConditionIn || null,
-      AssignmentStatus: isReturned ? 'Closed' : 'Open',
+      AssignmentStatus: isReturned ? 'Closed' : 'Assigned',
       Notes: values.Notes || '',
       AssignedToId: assignedToId,
       AssignedById: assignedById,
@@ -163,7 +162,11 @@ export class AssetAssignmentService {
 
     if (!isReturned && assignedToId) {
       await SharePointService.getList('IT_Assets').items.getById(currentAssetId)
-        .update({ CurrentHolderId: assignedToId });
+        .update({
+          AssetStatus: 'Assigned',
+          CurrentHolderId: assignedToId,
+          CurrentAssignmentID: id
+        });
     }
 
     if (isReturned) {
@@ -172,6 +175,28 @@ export class AssetAssignmentService {
 
       if (Number(asset.CurrentAssignmentID) === id) {
         await SharePointService.getList('IT_Assets').items.getById(currentAssetId).update({
+          AssetStatus: 'Available',
+          CurrentHolderId: null,
+          CurrentAssignmentID: null
+        });
+      }
+    }
+  }
+
+  /** Delete an assignment record and release its asset if this is still its current assignment. */
+  public static async delete(id: number): Promise<void> {
+    const assignment: any = await SharePointService.getList(ASSET_ASSIGNMENTS_LIST).items.getById(id)
+      .select('Id', 'AssetID/Id').expand('AssetID').get();
+    const assetId: number = assignment.AssetID ? Number(assignment.AssetID.Id) : 0;
+
+    await SharePointService.getList(ASSET_ASSIGNMENTS_LIST).items.getById(id).delete();
+
+    if (assetId) {
+      const asset: any = await SharePointService.getList('IT_Assets').items
+        .getById(assetId).select('CurrentAssignmentID').get();
+
+      if (Number(asset.CurrentAssignmentID) === id) {
+        await SharePointService.getList('IT_Assets').items.getById(assetId).update({
           AssetStatus: 'Available',
           CurrentHolderId: null,
           CurrentAssignmentID: null

@@ -4,14 +4,14 @@ import { DashboardService } from '../../services/DashboardService';
 import { IAssetDashboardMetrics } from '../../models/IAsset';
 import styles from './Dashboard.module.scss';
 
-export interface IDashboardProps {
-  onNavigate: (status: string) => void;
-}
-
 const initialMetrics: IAssetDashboardMetrics = {
   totalAssets: 0, availableAssets: 0, assignedAssets: 0,
   repairAssets: 0, retiredAssets: 0, activeLicences: null, warrantiesDue: 0
 };
+
+interface IDashboardProps {
+  onNavigate: (screen: string, assetStatus?: string) => void;
+}
 
 export const Dashboard: React.FC<IDashboardProps> = (props: IDashboardProps) => {
   const [metrics, setMetrics] = React.useState<IAssetDashboardMetrics>(initialMetrics);
@@ -33,12 +33,12 @@ export const Dashboard: React.FC<IDashboardProps> = (props: IDashboardProps) => 
   React.useEffect(() => { load(); }, [load]);
 
   const cards: any[] = [
-    { title: 'Total Assets', value: metrics.totalAssets, icon: 'Devices2', color: '#1f5fd6', status: 'All' },
-    { title: 'Available', value: metrics.availableAssets, icon: 'SkypeCheck', color: '#0f7a43', status: 'Available' },
-    { title: 'Assigned', value: metrics.assignedAssets, icon: 'Contact', color: '#6d34c9', status: 'Assigned' },
-    { title: 'In Repair', value: metrics.repairAssets, icon: 'Repair', color: '#c2750a', status: 'Repair' },
-    { title: 'Active Licences', value: metrics.activeLicences === null ? '—' : metrics.activeLicences, icon: 'Permissions', color: '#0e8f8a' },
-    { title: 'Warranty due in 30 days', value: metrics.warrantiesDue, icon: 'Calendar', color: '#c8452d' }
+    { title: 'Total Assets', value: metrics.totalAssets, icon: 'Devices2', color: '#1f5fd6', assetStatus: 'All' },
+    { title: 'Available', value: metrics.availableAssets, icon: 'SkypeCheck', color: '#0f7a43', assetStatus: 'Available' },
+    { title: 'Assigned', value: metrics.assignedAssets, icon: 'Contact', color: '#6d34c9', assetStatus: 'Assigned' },
+    { title: 'In Repair', value: metrics.repairAssets, icon: 'Repair', color: '#c2750a', assetStatus: 'Repair' },
+    { title: 'Active Licences', value: metrics.activeLicences === null ? '—' : metrics.activeLicences, icon: 'Permissions', color: '#0e8f8a', targetScreen: 'licences' },
+    { title: 'Warranty due in 30 days', value: metrics.warrantiesDue, icon: 'Calendar', color: '#c8452d', targetScreen: 'reminders' }
   ];
 
   const segments: any[] = [
@@ -67,15 +67,34 @@ export const Dashboard: React.FC<IDashboardProps> = (props: IDashboardProps) => 
       ) : (
         <>
           <div className={styles.metricGrid}>
-            {cards.map((card: any) => (
-              <button type="button" className={styles.metricCard} key={card.title} onClick={() => props.onNavigate(card.status)} aria-label={'Open IT Assets: ' + card.title}>
-                <span className={styles.metricIcon} style={{ color: card.color, background: card.color + '14' }}><Icon iconName={card.icon} /></span>
-                <div className={styles.metricBody}>
-                  <div className={styles.metricLabel}>{card.title}</div>
-                  <div className={styles.metricValue}>{card.value}</div>
-                </div>
-              </button>
-            ))}
+            {cards.map((card: any) => {
+              const cardContent: JSX.Element = (
+                <>
+                  <span className={styles.metricIcon} style={{ color: card.color, background: card.color + '14' }}><Icon iconName={card.icon} /></span>
+                  <div className={styles.metricBody}>
+                    <div className={styles.metricLabel}>{card.title}</div>
+                    <div className={styles.metricValue}>{card.value}</div>
+                  </div>
+                </>
+              );
+              return card.assetStatus !== undefined || card.targetScreen !== undefined ? (
+                <button
+                  type="button"
+                  className={styles.metricCard}
+                  key={card.title}
+                  onClick={() => card.assetStatus !== undefined
+                    ? props.onNavigate('assets', card.assetStatus)
+                    : props.onNavigate(card.targetScreen)}
+                  aria-label={card.assetStatus !== undefined
+                    ? 'Open IT Assets: ' + card.title
+                    : 'Open ' + card.title}
+                >
+                  {cardContent}
+                </button>
+              ) : (
+                <div className={styles.metricCard} key={card.title}>{cardContent}</div>
+              );
+            })}
           </div>
 
           <div className={styles.bottomGrid}>
