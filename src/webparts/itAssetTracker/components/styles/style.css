@@ -101,3 +101,7 @@
 #showOverlayText {
   display: none !important;
 }
+
+[data-automationid="HorizontalNav-edit"] {
+  display: none !important;
+}

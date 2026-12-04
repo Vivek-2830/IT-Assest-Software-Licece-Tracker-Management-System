@@ -3,7 +3,7 @@
   "solution": {
     "name": "it-asset-license-tracker",
     "id": "27c27b4d-20a8-4d8f-99f2-8286f8602820",
-    "version": "1.0.0.0",
+    "version": "1.0.0.1",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "isDomainIsolated": false,
