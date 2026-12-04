@@ -6,7 +6,7 @@ import { Assets } from './assets/Assets';
 import { AssetAssignmentsScreen } from './assetAssignments/AssetAssignments';
 import { SoftwareLicencesScreen } from './softwareLicences/SoftwareLicences';
 import { LicenceAssignmentsScreen } from './licenceAssignments/LicenceAssignments';
-import { AccessRequestsScreen } from './accessRequests/AccessRequests';
+// import { AccessRequestsScreen } from './accessRequests/AccessRequests';
 // import { ActivityLogScreen } from './activityLog/ActivityLog';
 // import { AppSettingsScreen } from './appSettings/AppSettings';
 import { ReminderLogScreen } from './reminderLog/ReminderLog';
@@ -39,7 +39,7 @@ const nav: INavGroup[] = [
   { 
     // label: 'Governance', 
     items: [
-    { key: 'access', text: 'Access Requests', icon: 'Shield' },
+    // { key: 'access', text: 'Access Requests', icon: 'Shield' },
     { key: 'reminders', text: 'Reminder Log', icon: 'Ringer' }
     // { key: 'activity', text: 'Activity Log', icon: 'History' },
     // { key: 'documents', text: 'Documents', icon: 'Documentation' },
@@ -53,7 +53,7 @@ const renderScreen = (key: string, assetStatus: string, onNavigate: (screen: str
     case 'asset-assignments': return <AssetAssignmentsScreen />;
     case 'licences': return <SoftwareLicencesScreen />;
     case 'licence-assignments': return <LicenceAssignmentsScreen />;
-    case 'access': return <AccessRequestsScreen />;
+    // case 'access': return <AccessRequestsScreen />;
     case 'reminders': return <ReminderLogScreen />;
     // case 'activity': return <ActivityLogScreen />;
     // case 'documents': return <DocumentsScreen />;

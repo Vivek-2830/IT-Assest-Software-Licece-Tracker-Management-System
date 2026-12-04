@@ -2,7 +2,7 @@ import * as React from 'react';
 import {
   DetailsList, DetailsListLayoutMode, IColumn, SelectionMode, PrimaryButton, DefaultButton, SearchBox,
   TextField, Dropdown, IDropdownOption, Dialog, DialogType, DialogFooter, MessageBar, MessageBarType,
-  Spinner, SpinnerSize, NormalPeoplePicker, IPersonaProps
+  Spinner, SpinnerSize, NormalPeoplePicker, IPersonaProps, IconButton
 } from '@fluentui/react';
 import { sp } from '@pnp/sp';
 import { LicenceAssignmentService } from '../../services/LicenceAssignmentService';
@@ -28,6 +28,8 @@ export const LicenceAssignments: React.FC = () => {
   const [editingId, setEditingId] = React.useState<number | undefined>(undefined);
   const [values, setValues] = React.useState<IFormValues>(emptyValues());
   const [targetPerson, setTargetPerson] = React.useState<IPersonaProps[]>([]);
+  const [deleteItem, setDeleteItem] = React.useState<any | undefined>(undefined);
+  const [viewItem, setViewItem] = React.useState<any | undefined>(undefined);
 
   const loadItems = async (): Promise<void> => {
     setLoading(true); setError('');
@@ -55,6 +57,8 @@ export const LicenceAssignments: React.FC = () => {
   const openNew = (): void => {
     setEditingId(undefined); setValues(emptyValues()); setTargetPerson([]); setError(''); setDialogOpen(true);
   };
+  const openView = (item: any): void => { setViewItem(item); };
+
   const openEdit = (item: any): void => {
     setValues({
       Title: item.Title || '',
@@ -90,7 +94,23 @@ export const LicenceAssignments: React.FC = () => {
     finally { setSaving(false); }
   };
 
-  const licenceOptions: IDropdownOption[] = licences.map((licence: ILicenceLookupOption) => ({
+  const confirmDelete = async (): Promise<void> => {
+    if (!deleteItem) { return; }
+    setSaving(true); setError('');
+    try {
+      await LicenceAssignmentService.delete(deleteItem.Id);
+      setDeleteItem(undefined);
+      await loadItems();
+    } catch (e) {
+      setError(e && e.message ? e.message : 'Unable to delete Licence Assignment.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const licenceOptions: IDropdownOption[] = licences
+    .filter((licence: ILicenceLookupOption) => String(licence.LicenceStatus).toLowerCase() === 'active')
+    .map((licence: ILicenceLookupOption) => ({
     key: licence.Id,
     text: 'ID: ' + licence.Id + ' - ' + licence.Title + ' (' + licence.LicenceStatus + ')'
   }));
@@ -104,12 +124,18 @@ export const LicenceAssignments: React.FC = () => {
     { key: 'id', name: 'ID', fieldName: 'Id', minWidth: 45, maxWidth: 55 },
     { key: 'licence', name: 'Licence ID', minWidth: 100, maxWidth: 130, onRender: (item: any) => item.LicenceIDId || item.LicenceID || '' },
     { key: 'person', name: 'Target Person', minWidth: 150, maxWidth: 220, onRender: (item: any) => <PersonCell name={item.TargetPerson ? (item.TargetPerson.Title || item.TargetPerson.EMail) : ''} /> },
-    { key: 'asset', name: 'Target Asset ID', fieldName: 'TargetAssetID', minWidth: 110, maxWidth: 150 },
     { key: 'licenceCode', name: 'Licence Code Snapshot', fieldName: 'LicenceCodeSnapshot', minWidth: 160, maxWidth: 210 },
     { key: 'assigned', name: 'Assigned Date', minWidth: 100, maxWidth: 130, onRender: (item: any) => dateValue(item.AssignedDate) },
     { key: 'reclaimed', name: 'Reclaimed Date', minWidth: 100, maxWidth: 130, onRender: (item: any) => dateValue(item.ReclaimedDate) },
     { key: 'status', name: 'Status', minWidth: 90, maxWidth: 120, onRender: (item: any) => <StatusBadge value={item.AllocationStatus} /> },
-    { key: 'actions', name: 'Actions', minWidth: 80, maxWidth: 90, onRender: (item: any) => <DefaultButton text="Edit" onClick={() => openEdit(item)} /> }
+    { key: 'actions', name: 'Actions', minWidth: 120, maxWidth: 150, onRender: (item: any) => {
+      const isClosed: boolean = String(item.AllocationStatus || '').trim().toLowerCase() === 'closed';
+      return <div>
+        {!isClosed && <IconButton iconProps={{ iconName: 'Edit' }} title="Edit" ariaLabel="Edit Licence Assignment" onClick={() => openEdit(item)} />}
+        <IconButton iconProps={{ iconName: 'View' }} title="View" ariaLabel="View Licence Assignment" onClick={() => openView(item)} />
+        <IconButton iconProps={{ iconName: 'Delete' }} title="Delete" ariaLabel="Delete Licence Assignment" onClick={() => setDeleteItem(item)} />
+      </div>;
+    } }
   ];
 
   return <div className={styles.screen}>
@@ -169,6 +195,32 @@ export const LicenceAssignments: React.FC = () => {
       <DialogFooter>
         <PrimaryButton text={saving ? 'Saving...' : 'Save'} onClick={save} disabled={saving} />
         <DefaultButton text="Cancel" onClick={() => setDialogOpen(false)} disabled={saving} />
+      </DialogFooter>
+    </Dialog>
+    <Dialog hidden={!viewItem} onDismiss={() => setViewItem(undefined)}
+      dialogContentProps={{ type: DialogType.largeHeader, title: 'View Licence Assignment' }}
+      modalProps={{ isBlocking: false }} minWidth={600}>
+      {viewItem && <div className={styles.formGrid}>
+        <div><TextField label="Allocation Title" value={viewItem.Title || ''} readOnly /></div>
+        <div><TextField label="Licence ID" value={String(viewItem.LicenceIDId || viewItem.LicenceID || '')} readOnly /></div>
+        <div><TextField label="Target Person" value={viewItem.TargetPerson ? (viewItem.TargetPerson.Title || viewItem.TargetPerson.EMail || '') : ''} readOnly /></div>
+        <div><TextField label="Licence Code Snapshot" value={viewItem.LicenceCodeSnapshot || ''} readOnly /></div>
+        <div><TextField label="Target Asset ID" value={String(viewItem.TargetAssetID === null || viewItem.TargetAssetID === undefined ? '' : viewItem.TargetAssetID)} readOnly /></div>
+        <div><TextField label="Assigned Date" value={dateValue(viewItem.AssignedDate)} readOnly /></div>
+        <div><TextField label="Reclaimed Date" value={dateValue(viewItem.ReclaimedDate)} readOnly /></div>
+        <div><TextField label="Allocation Status" value={viewItem.AllocationStatus || ''} readOnly /></div>
+        <div className={styles.fullWidth}><TextField label="Notes" value={viewItem.Notes || ''} multiline rows={3} readOnly /></div>
+      </div>}
+      <DialogFooter><DefaultButton text="Close" onClick={() => setViewItem(undefined)} /></DialogFooter>
+    </Dialog>
+    <Dialog hidden={!deleteItem} onDismiss={() => !saving && setDeleteItem(undefined)}
+      dialogContentProps={{ type: DialogType.normal, title: 'Delete Licence Assignment' }}
+      modalProps={{ isBlocking: saving }}>
+      <p>Are you sure you want to delete this licence assignment?</p>
+      {deleteItem && <p><strong>{deleteItem.Title || ('Assignment #' + deleteItem.Id)}</strong></p>}
+      <DialogFooter>
+        <PrimaryButton text={saving ? 'Deleting...' : 'Delete'} onClick={confirmDelete} disabled={saving} />
+        <DefaultButton text="Cancel" onClick={() => setDeleteItem(undefined)} disabled={saving} />
       </DialogFooter>
     </Dialog>
   </div>;

@@ -212,4 +212,10 @@ export class LicenceAssignmentService {
     payload.LicenceIDId = currentLicenceId;
     await SharePointService.getList(LICENCE_ASSIGNMENTS_LIST).items.getById(id).update(payload);
   }
+
+  public static async delete(id: number): Promise<void> {
+    if (!id || id <= 0) { throw new Error('A valid Licence Assignment ID is required.'); }
+    await SharePointService.getList(LICENCE_ASSIGNMENTS_LIST).items.getById(id).delete();
+  }
 }
+

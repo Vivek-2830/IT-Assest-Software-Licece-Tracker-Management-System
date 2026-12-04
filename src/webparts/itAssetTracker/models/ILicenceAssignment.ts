@@ -1,6 +1,6 @@
 import { IPersonValue } from './IAssetAssignment';
 
-export type AllocationStatus = 'Open' | 'Reclaimed';
+export type AllocationStatus = 'Open' | 'Closed';
 
 export interface ILicenceAssignment {
   Id: number;
