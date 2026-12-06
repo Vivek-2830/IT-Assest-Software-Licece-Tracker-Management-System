@@ -115,6 +115,7 @@ export class LicenceAssignmentService {
     }));
   }
 
+
   public static async getAll(): Promise<ILicenceAssignment[]> {
     const target: ITargetAssetField = await this.getTargetAssetField();
     const targetQuery = await this.getTargetAssetSelect();
@@ -160,7 +161,7 @@ export class LicenceAssignmentService {
     else { query = query.expand('TargetPerson'); }
     const openRows: any[] = await query.get();
     const active: any[] = openRows.filter((r: any) => r.Id !== id);
-    if (active.length >= Number(licence.PurchasedSeats || 0) && values.AllocationStatus !== 'Reclaimed') {
+    if (active.length >= Number(licence.PurchasedSeats || 0) && values.AllocationStatus !== 'Closed') {
       throw new Error('No licence seats are available. Purchased seats: ' + Number(licence.PurchasedSeats || 0) + '.');
     }
     if (values.TargetPersonEmail && active.some((r: any) => r.TargetPerson && String(r.TargetPerson.EMail).toLowerCase() === String(values.TargetPersonEmail).toLowerCase())) {
@@ -182,7 +183,7 @@ export class LicenceAssignmentService {
       Title: values.Title || licence.Title,
       LicenceIDId: Number(values.LicenceID),
             AssignedDate: new Date(values.AssignedDate).toISOString(),
-      AllocationStatus: isReclaim ? 'Reclaimed' : 'Open',
+      AllocationStatus: isReclaim ? 'Closed' : 'Open',
       ReclaimedDate: isReclaim ? (values.ReclaimedDate ? new Date(values.ReclaimedDate).toISOString() : new Date().toISOString()) : null,
       Notes: values.Notes || ''
     };
@@ -203,10 +204,10 @@ export class LicenceAssignmentService {
       .select('Id', 'LicenceID/Id', 'AllocationStatus', 'AssignedDate').expand('LicenceID').get();
     const currentLicenceId: number = current.LicenceID ? Number(current.LicenceID.Id) : 0;
     if (!currentLicenceId) { throw new Error('The allocation does not have a valid Licence ID lookup.'); }
-    if (current.AllocationStatus === 'Reclaimed') { throw new Error('Reclaimed allocations are historical records and cannot be reopened.'); }
-    const isReclaim: boolean = values.AllocationStatus === 'Reclaimed' || !!values.ReclaimedDate;
+    if (current.AllocationStatus === 'Closed') { throw new Error('Closed allocations are historical records and cannot be reopened.'); }
+    const isReclaim: boolean = values.AllocationStatus === 'Closed' || !!values.ReclaimedDate;
     if (values.ReclaimedDate && new Date(values.ReclaimedDate) < new Date(current.AssignedDate)) { throw new Error('Reclaimed date cannot be earlier than assigned date.'); }
-    const valuesToValidate: any = { ...values, LicenceID: currentLicenceId, AllocationStatus: isReclaim ? 'Reclaimed' : 'Open' };
+    const valuesToValidate: any = { ...values, LicenceID: currentLicenceId, AllocationStatus: isReclaim ? 'Closed' : 'Open' };
     const licence: any = await this.validate(valuesToValidate, id);
     const payload: any = await this.buildPayload(valuesToValidate, licence, isReclaim);
     payload.LicenceIDId = currentLicenceId;

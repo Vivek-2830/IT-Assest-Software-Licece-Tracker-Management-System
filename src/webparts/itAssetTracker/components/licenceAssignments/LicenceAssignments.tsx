@@ -186,7 +186,7 @@ export const LicenceAssignments: React.FC = () => {
         <div><TextField label="Reclaimed Date" type="date" value={values.ReclaimedDate}
           onChange={(ev, v) => setValues({ ...values, ReclaimedDate: v || '', AllocationStatus: v ? 'Reclaimed' : values.AllocationStatus })} /></div>
         <div><Dropdown label="Allocation Status" selectedKey={values.AllocationStatus} options={[
-          { key: 'Open', text: 'Open' }, { key: 'Reclaimed', text: 'Reclaimed' }
+          { key: 'Open', text: 'Open' }, { key: 'Closed', text: 'Closed' }
         ]} onChange={(ev, option) => setValues({ ...values, AllocationStatus: option ? String(option.key) : 'Open' })} /></div>
         <div className={styles.fullWidth}><TextField label="Notes" multiline rows={3} value={values.Notes}
           onChange={(ev, v) => setValues({ ...values, Notes: v || '' })} /></div>
