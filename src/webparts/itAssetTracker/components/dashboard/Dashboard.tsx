@@ -38,7 +38,7 @@ export const Dashboard: React.FC<IDashboardProps> = (props: IDashboardProps) => 
     { title: 'Assigned', value: metrics.assignedAssets, icon: 'Contact', color: '#6d34c9', assetStatus: 'Assigned' },
     { title: 'In Repair', value: metrics.repairAssets, icon: 'Repair', color: '#c2750a', assetStatus: 'Repair' },
     { title: 'Active Licences', value: metrics.activeLicences === null ? '—' : metrics.activeLicences, icon: 'Permissions', color: '#0e8f8a', targetScreen: 'licences' },
-    { title: 'Warranty due in 30 days', value: metrics.warrantiesDue, icon: 'Calendar', color: '#c8452d', targetScreen: 'reminders' }
+    { title: 'Licence expiry reminders', value: metrics.warrantiesDue, icon: 'Calendar', color: '#c8452d', targetScreen: 'reminders' }
   ];
 
   const segments: any[] = [
@@ -49,7 +49,7 @@ export const Dashboard: React.FC<IDashboardProps> = (props: IDashboardProps) => 
   ];
   const segmentTotal: number = segments.reduce((sum: number, seg: any) => sum + seg.value, 0);
   const pct = (value: number): number => segmentTotal ? Math.round((value / segmentTotal) * 100) : 0;
-  const hasWarnings: boolean = metrics.warrantiesDue > 0;
+  const hasLicenceExpiryReminders: boolean = metrics.warrantiesDue > 0;
 
   return (
     <div className={styles.dashboard}>
@@ -117,12 +117,12 @@ export const Dashboard: React.FC<IDashboardProps> = (props: IDashboardProps) => 
               </div>
             </div>
 
-            <div className={styles.panel + ' ' + (hasWarnings ? styles.panelWarn : styles.panelOk)}>
+            <div className={styles.panel + ' ' + (hasLicenceExpiryReminders ? styles.panelWarn : styles.panelOk)}>
               <div className={styles.panelHead}><h3>Attention required</h3></div>
               <div className={styles.attentionNumber}>{metrics.warrantiesDue}</div>
-              <p>{hasWarnings
-                ? 'Assets with warranty expiring in the next 30 days. Review them before cover lapses.'
-                : 'No warranties expire in the next 30 days. All clear.'}</p>
+              <p>{hasLicenceExpiryReminders
+                ? 'Licence expiry reminders are recorded. Review the 7-day and 15-day reminders in Reminder Log.'
+                : 'No licence expiry reminders are currently recorded in Reminder Log.'}</p>
             </div>
           </div>
         </>

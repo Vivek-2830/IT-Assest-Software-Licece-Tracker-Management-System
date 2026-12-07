@@ -79,6 +79,7 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
   const [loading, setLoading] = React.useState<boolean>(true);
   const [saving, setSaving] = React.useState<boolean>(false);
   const [error, setError] = React.useState<string>('');
+  const [formError, setFormError] = React.useState<string>('');
   const [search, setSearch] = React.useState<string>('');
   const [status, setStatus] = React.useState<string>(props.initialStatus || 'All');
   React.useEffect(() => { setStatus(props.initialStatus || 'All'); }, [props.initialStatus]);
@@ -103,6 +104,7 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
   React.useEffect(() => { loadAssets(); }, [loadAssets]);
 
   const openNew = (): void => {
+    setFormError('');
     setViewOnly(false);
     setEditing(undefined);
     setForm({ ...emptyForm });
@@ -111,6 +113,7 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
   };
 
   const openEdit = (asset: IAsset): void => {
+    setFormError('');
     setViewOnly(false);
     setEditing(asset);
     setForm(mapToForm(asset));
@@ -129,6 +132,7 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
   };
 
   const openView = (asset: IAsset): void => {
+    setFormError('');
     setViewOnly(true);
     setEditing(asset);
     setForm(mapToForm(asset));
@@ -145,10 +149,10 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
   };
 
   const save = async (): Promise<void> => {
-    setError('');
+    setFormError('');
 
     if (!form.Title.trim() || !form.AssetTag.trim()) {
-      setError('Asset Name and Asset Tag are required.');
+      setFormError('Asset Name and Asset Tag are required.');
       return;
     }
 
@@ -156,7 +160,7 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
       form.PurchaseCost &&
       (isNaN(Number(form.PurchaseCost)) || Number(form.PurchaseCost) < 0)
     ) {
-      setError('Purchase Cost must be a valid number greater than or equal to zero.');
+      setFormError('Purchase Cost must be a valid number greater than or equal to zero.');
       return;
     }
 
@@ -165,7 +169,7 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
       form.WarrantyEnd &&
       new Date(form.WarrantyEnd) < new Date(form.PurchaseDate)
     ) {
-      setError('Warranty End cannot be earlier than Purchase Date.');
+      setFormError('Warranty End cannot be earlier than Purchase Date.');
       return;
     }
 
@@ -205,7 +209,7 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
       await loadAssets();
 
     } catch (e) {
-      setError(
+      setFormError(
         e && e.message
           ? e.message
           : 'Unable to save asset.'
@@ -320,6 +324,15 @@ export const Assets: React.FC<IAssetsProps> = (props: IAssetsProps) => {
         minWidth={800}
         modalProps={{ isBlocking: saving }}
       >
+        {formError && (
+          <MessageBar
+            messageBarType={MessageBarType.error}
+            isMultiline
+            onDismiss={() => setFormError('')}
+          >
+            {formError}
+          </MessageBar>
+        )}
         <div className={styles.formGrid}>
           <TextField label="Asset Name" required value={form.Title} onChange={(_, v) => setField('Title', v || '')} readOnly={viewOnly} />
           <TextField label="Asset Tag" required value={form.AssetTag} onChange={(_, v) => setField('AssetTag', v || '')} readOnly={viewOnly} />

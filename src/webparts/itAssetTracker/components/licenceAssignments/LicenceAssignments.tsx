@@ -179,8 +179,8 @@ export const LicenceAssignments: React.FC = () => {
         </div>
         <div><TextField label="Licence Code Snapshot" value={values.LicenceCodeSnapshot}
           readOnly disabled description="Automatically populated from the selected software licence." /></div>
-        <div><TextField label="Target Asset ID" type="number" value={values.TargetAssetID}
-          onChange={(ev, v) => setValues({ ...values, TargetAssetID: v || '' })} /></div>
+        {/* <div><TextField label="Target Asset ID" type="number" value={values.TargetAssetID}
+          onChange={(ev, v) => setValues({ ...values, TargetAssetID: v || '' })} /></div> */}
         <div><TextField label="Assigned Date" type="date" required value={values.AssignedDate}
           onChange={(ev, v) => setValues({ ...values, AssignedDate: v || '' })} /></div>
         <div><TextField label="Reclaimed Date" type="date" value={values.ReclaimedDate}
@@ -205,7 +205,7 @@ export const LicenceAssignments: React.FC = () => {
         <div><TextField label="Licence ID" value={String(viewItem.LicenceIDId || viewItem.LicenceID || '')} readOnly /></div>
         <div><TextField label="Target Person" value={viewItem.TargetPerson ? (viewItem.TargetPerson.Title || viewItem.TargetPerson.EMail || '') : ''} readOnly /></div>
         <div><TextField label="Licence Code Snapshot" value={viewItem.LicenceCodeSnapshot || ''} readOnly /></div>
-        <div><TextField label="Target Asset ID" value={String(viewItem.TargetAssetID === null || viewItem.TargetAssetID === undefined ? '' : viewItem.TargetAssetID)} readOnly /></div>
+        {/* <div><TextField label="Target Asset ID" value={String(viewItem.TargetAssetID === null || viewItem.TargetAssetID === undefined ? '' : viewItem.TargetAssetID)} readOnly /></div> */}
         <div><TextField label="Assigned Date" value={dateValue(viewItem.AssignedDate)} readOnly /></div>
         <div><TextField label="Reclaimed Date" value={dateValue(viewItem.ReclaimedDate)} readOnly /></div>
         <div><TextField label="Allocation Status" value={viewItem.AllocationStatus || ''} readOnly /></div>
